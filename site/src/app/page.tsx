@@ -1,5 +1,6 @@
 import { Reveal } from "@yuktishaalaa/yuktai/experience";
-import Hero from "@/components/home/Hero";
+import HomeTop from "@/components/home/HomeTop";
+import "@/styles/chat.css";
 import { Charts, Compare, Demos, Guides, HowItWorks, Packages, Pipeline, Recognition, Stacks, Start, Stats } from "@/components/home/Sections";
 
 // Each section fades in as it scrolls into view. The visitor can turn this off
@@ -7,7 +8,7 @@ import { Charts, Compare, Demos, Guides, HowItWorks, Packages, Pipeline, Recogni
 export default function Home() {
   return (
     <>
-      <div className="wrap"><Hero /></div>
+      <HomeTop />
       <Reveal><Stats /></Reveal>
       {/* What a visitor needs first: their language, then the packages, then proof */}
       <Reveal><Stacks /></Reveal>

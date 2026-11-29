@@ -58,3 +58,28 @@
 .chat-end { scroll-margin-bottom: 140px; }
 /* phones: keep the Ask button clear of the site's floating buttons on the right */
 @media (max-width: 700px) { .chat-form { margin-right: 60px; } }
+
+/* Chat style home: an empty page with one question box, like a chat app */
+.chat-home { padding-block: 32px 24px; }
+.chat-landing { justify-content: center; }
+.chat-landing .chat-main { flex: 0 1 760px; min-height: min(70vh, 640px); justify-content: center; }
+.chat-hello { text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.chat-hello h1 { margin: 0; font-size: clamp(1.9rem, 4.5vw, 3rem); letter-spacing: -.02em; }
+.chat-hello p { margin: 0 auto; max-width: 560px; color: var(--muted); line-height: 1.6; }
+.chat-landing .chat-starters { justify-content: center; }
+.chat-landing .chat-status { text-align: center; }
+.chat-form-big { position: static; padding: 14px; border-radius: 20px; box-shadow: 0 12px 32px var(--glow1, rgba(0,0,0,.08)); }
+.chat-form-big textarea { font-size: 1.08rem; }
+.chat-mic { flex: none; width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); cursor: pointer; }
+.chat-mic.on { background: var(--chip); border-color: var(--accent); }
+/* phones: the big home box puts the question on its own row, the buttons under it */
+@media (max-width: 700px) {
+  .chat-form-big { margin-right: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .chat-form-big textarea { flex: 1 1 100%; }
+}
+.chat-voice-note { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); font-size: .9rem; }
+.chat-landing .chat-voice-note { text-align: center; }
+.chat-lang { flex: none; min-height: 48px; max-width: 9.5rem; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; font-size: .95rem; }
+.chat-searched { align-self: flex-end; margin: -4px 0 0; font-size: .8rem; color: var(--muted); }
+.chat-en summary { cursor: pointer; font-size: .85rem; font-weight: 700; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
+.chat-en p { margin-top: 6px; color: var(--muted); }

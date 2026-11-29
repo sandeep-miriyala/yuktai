@@ -5,7 +5,17 @@
 
 import type { Reply } from "./chat";
 
-export type Turn = { q: string; reply: Reply; ai?: string; at: number };
+export type Turn = {
+  q: string; reply: Reply; ai?: string; at: number;
+  /** The question's language (absent: English). */
+  lang?: string;
+  /** The question in English, as the browser translated it for the search. */
+  qEn?: string;
+  /** The answer (or the AI's answer) in the question's language. */
+  textT?: string; aiT?: string;
+  /** The browser couldn't translate this language: searched as typed, answered in English. */
+  noTranslate?: boolean;
+};
 export type Conversation = { id: string; title: string; at: number; turns: Turn[] };
 
 const KEY = "yuktai-ask-chats-v1";

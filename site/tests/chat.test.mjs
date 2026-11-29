@@ -51,3 +51,17 @@ test("empty questions and empty index", () => {
   assert.equal(share(index[0], []), 0);
   assert.equal(titleFor("a ".repeat(80)).length <= 60, true);
 });
+
+import { CHAT_LANGS, langOf, questionLang } from "../src/lib/chatLang.ts";
+
+test("Indian languages: the question's language from its script and the picked language", () => {
+  assert.equal(questionLang("How do I install it?", "te"), "en", "English letters are English");
+  assert.equal(questionLang("ఎలా install చేయాలి?", "en"), "te", "Telugu script with English picked");
+  assert.equal(questionLang("कैसे इंस्टॉल करें?", "mr"), "mr", "Devanagari with Marathi picked stays Marathi");
+  assert.equal(questionLang("कैसे इंस्टॉल करें?", "en"), "hi");
+  assert.equal(questionLang("কীভাবে ইনস্টল করব?", "as"), "as", "Bengali script with Assamese picked");
+  assert.equal(questionLang("எப்படி நிறுவுவது?", "te"), "ta", "Tamil script beats a wrong pick");
+  assert.equal(CHAT_LANGS.length, 13);
+  assert.ok(CHAT_LANGS.every((l) => l.speech.endsWith("-IN")));
+  assert.equal(langOf("xx").code, "en");
+});

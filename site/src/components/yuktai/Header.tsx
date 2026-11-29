@@ -12,6 +12,7 @@ import { ask } from "./ask";
 import InstallButton from "./InstallButton";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
+import StyleToggle from "./StyleToggle";
 import NavMenu from "./NavMenu";
 import SiteAssistant, { openHelp } from "@/components/search/SiteAssistant";
 
@@ -56,6 +57,7 @@ export default function Header() {
           )}
         </nav>
         <div className="tools" lang={lang}>
+          <StyleToggle />
           {config.features.pwa && <InstallButton key={path} />}
           <button type="button" className="icon-btn" onClick={openHelp} aria-label={`${t("searchSite")} /`} title={t("searchSite")} aria-keyshortcuts="/">
             <SearchIcon size={20} aria-hidden="true" />

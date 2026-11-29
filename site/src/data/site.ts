@@ -313,7 +313,6 @@ export type NavItem = NavLink | NavGroup;
 export const isGroup = (n: NavItem): n is NavGroup => "children" in n;
 
 export const NAV: NavItem[] = [
-  { href: "/chat/", label: "Ask YuktAI" },
   {
     label: "Get started",
     key: "getStarted",

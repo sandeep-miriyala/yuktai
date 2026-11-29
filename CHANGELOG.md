@@ -4,6 +4,10 @@ All notable changes to `@yuktishaalaa/yuktai`. The format follows [Keep a Change
 
 ## Site: Ask YuktAI (2026-11-29)
 
+- **Chat | Classic in the header.** Chat (the default) opens the home page on one empty question box: "What do you want to build?", with a microphone to speak the question, example questions and the menu as before. Classic shows the usual home. The choice is kept in the browser; `?style=chat` or `?style=classic` in the address picks one for a shared link. The docs sections stay below in both, for search engines.
+- Ask by voice (the browser's own speech recognition, where it has one).
+- **13 languages:** English and 12 Indian languages (हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ், ગુજરાતી, اردو, ಕನ್ನಡ, ଓଡ଼ିଆ, മലയാളം, ਪੰਜਾਬੀ, অসমীয়া). Pick one next to the box (it starts on the site's language), then speak or type in it. The browser's own translator (Chrome's Translator API, on the device) turns the question into English for the search and the answer back; code and page names stay in English, and "Show in English" is one tap away. A question in another script is recognised by itself. Where the browser can't translate that language, it searches the words as written, answers in English and says so.
+- Voice says why it didn't work (microphone blocked, nothing heard, no microphone, language not supported).
 - **Ask YuktAI** (`/chat/`): the docs as a conversation, next to the usual docs (an Ask / Docs switch). Answers come only from this site's own pages: the section's own sentences, its code with a Copy button, and links to where it came from. When the docs don't hold the answer it says so and points to the closest pages, never a guess. Where Chrome's built-in AI is ready on the device, it rewrites the same sections into a shorter answer, fenced as data; nothing is downloaded or sent.
 - **Your chats on the left**, kept only in this browser (localStorage), with the last chat opened again on the next visit. Delete one, or clear all. Works without storage too.
 - **What it can and can't do** is shown on the page: docs only, word matching, no memory across devices, privacy.
