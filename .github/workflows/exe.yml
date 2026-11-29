@@ -101,24 +101,48 @@ jobs:
           echo "SC=$SC" >> "$GITHUB_ENV"
 
       - name: Everything compiles to native code (no blockers)
+        if: runner.os != 'Windows'
         run: |
-          code=0
-          "$SC" coverage exe/yuktai.ts --fail-on blockers || code=$?
-          if [ "$code" != 0 ]; then
-            # what scriptc needs, so a failure says why (Windows gave exit 127 with no message)
-            echo "::group::scriptc diagnostics (exit $code)"
-            cat "$SC.json" || true
-            command -v zig && zig version || echo "zig: not on PATH"
-            "$SC" coverage exe/yuktai.ts --print diagnostics || true
-            echo "::endgroup::"
-            exit "$code"
-          fi
+          "$SC" coverage exe/yuktai.ts --fail-on blockers
 
       - name: Build
+        if: runner.os != 'Windows'
         run: |
           mkdir -p dist
           "$SC" build exe/yuktai.ts -o "dist/${{ matrix.file }}" --strip
           ls -la dist
+
+      # Windows: from Git Bash, scriptc stopped with exit 127 and no message, even
+      # with zig present and its toolchain file correct. These run it from
+      # PowerShell, and on failure show whether the TypeScript checker it calls
+      # (tsc.exe) is there and runs.
+      - name: Everything compiles to native code (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & $env:SC coverage exe/yuktai.ts --fail-on blockers
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Write-Host "::group::scriptc diagnostics (exit $code)"
+            $bin = Split-Path $env:SC
+            $ts7 = Join-Path $bin "..\..\@scriptc\cli-win32-x64-msvc\dist\lib\typescript\lib\tsc.exe"
+            Write-Host "tsc.exe exists: $(Test-Path $ts7)"
+            if (Test-Path $ts7) { & $ts7 --version; Write-Host "tsc.exe exit: $LASTEXITCODE" }
+            Get-ChildItem (Join-Path $bin "..\..\@scriptc") | Select-Object Name
+            & $env:SC coverage exe/yuktai.ts --print diagnostics
+            Write-Host "diagnostics exit: $LASTEXITCODE"
+            Write-Host "::endgroup::"
+            exit $code
+          }
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & $env:SC build exe/yuktai.ts -o "dist/${{ matrix.file }}" --strip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem dist
 
       - name: Run it (version, an answer, a refusal, MCP)
         run: |
