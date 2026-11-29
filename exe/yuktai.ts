@@ -87,7 +87,7 @@ const TOOLS: Json = [
   },
 ];
 
-const send = (m: Json) => process.stdout.write(`${JSON.stringify(m)}\n`);
+const send = (m: object) => process.stdout.write(`${JSON.stringify(m)}\n`);
 const result = (id: Message["id"], r: Json) => send({ jsonrpc: "2.0", id: id ?? null, result: r });
 const failure = (id: Message["id"], code: number, message: string) => send({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 const str = (v: Json | undefined) => (typeof v === "string" ? v : "");
