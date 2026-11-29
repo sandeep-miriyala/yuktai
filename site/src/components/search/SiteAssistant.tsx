@@ -4,38 +4,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEven
 import { useRouter } from "next/navigation";
 import { SearchIcon, ChatIcon, CloseIcon } from "@yuktishaalaa/yuktai/icons";
 import { asset } from "@/lib/base";
-import { GUIDES } from "@/data/site";
-import { prepare, search, sectionsFrom, type Hit, type Indexed } from "@/lib/search";
-
-// Every page the assistant reads, in menu order.
-const PAGES = [
-  { href: "/", title: "Home" },
-  ...GUIDES.map(({ href, title }) => ({ href, title })),
-  { href: "/shubhalekha/make/", title: "Make a Shubhalekha" },
-  { href: "/about/", title: "About" },
-];
+import { search, type Hit, type Indexed } from "@/lib/search";
+import { loadIndex } from "@/lib/siteIndex";
 
 const TOPICS = ["Install", "Streamlit offline", "Telugu fonts", "WhatsApp RSVP", "Next.js", "Data grid", "Privacy"];
-
-// One index for the whole visit. The pages come from the site itself (and its offline cache).
-let loading: Promise<Indexed[]> | null = null;
-function loadIndex(): Promise<Indexed[]> {
-  loading ??= (async () => {
-    const parser = new DOMParser();
-    const each = await Promise.all(PAGES.map(async (p) => {
-      try {
-        const res = await fetch(asset(p.href));
-        return res.ok ? sectionsFrom(parser.parseFromString(await res.text(), "text/html"), p.href, p.title) : [];
-      } catch {
-        return [];
-      }
-    }));
-    const index = prepare(each.flat());
-    if (!index.length) loading = null; // offline before the first visit: try again next time
-    return index;
-  })();
-  return loading;
-}
 
 /** Opens the help panel from anywhere: the header button, "/" on the keyboard. */
 export const openHelp = () => window.dispatchEvent(new Event("yuktai:help"));

@@ -5,7 +5,13 @@
 // and matches the words typed. Whole words, or the start of a word from three
 // letters on ("instal" finds "install"). No spelling guesses, nothing sent anywhere.
 
-export type Section = { page: string; pageTitle: string; heading: string; id: string; text: string };
+export type Section = {
+  page: string; pageTitle: string; heading: string; id: string; text: string;
+  /** The section's words without its code (for answers in Ask YuktAI). */
+  prose?: string;
+  /** Its code blocks, as written. */
+  code?: string[];
+};
 export type Indexed = Section & { t: string[]; h: string[]; b: string[]; low: string };
 export type Part = { text: string; mark: boolean };
 export type Hit = Section & { score: number; snippet: Part[] };
@@ -123,18 +129,21 @@ export function sectionsFrom(doc: Document, page: string, pageTitle: string): Se
   if (!main) return [];
   main.querySelectorAll(SKIP).forEach((e) => e.remove());
   const out: Section[] = [];
-  let cur: Section = { page, pageTitle, heading: pageTitle, id: "", text: "" };
+  let cur: Section = { page, pageTitle, heading: pageTitle, id: "", text: "", prose: "", code: [] };
   const push = () => { if (cur.text || cur.id) out.push(cur); };
   main.querySelectorAll(BLOCK).forEach((el) => {
     const tag = el.tagName;
     if (tag === "H2" || tag === "H3") {
       push();
-      cur = { page, pageTitle, heading: clean(el.textContent), id: el.id || "", text: "" };
+      cur = { page, pageTitle, heading: clean(el.textContent), id: el.id || "", text: "", prose: "", code: [] };
       return;
     }
     if (el.querySelector(BLOCK)) return; // the blocks inside it carry the words
     const t = clean(el.textContent);
-    if (t) cur.text += (cur.text ? " " : "") + t;
+    if (!t) return;
+    cur.text += (cur.text ? " " : "") + t;
+    if (tag === "PRE") cur.code?.push((el.textContent ?? "").replace(/^\n+|\s+$/g, ""));
+    else cur.prose += (cur.prose ? "\n" : "") + t; // one block per line: answers quote whole blocks
   });
   push();
   return out;

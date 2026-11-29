@@ -8,7 +8,7 @@ const ORIGIN = "https://sandeep-miriyala.github.io";
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = ["/", "/about/", ...GUIDES.map((g) => g.href)];
+  const paths = ["/", "/chat/", "/about/", ...GUIDES.map((g) => g.href)];
   return [...new Set(paths)].map((p) => ({
     url: `${ORIGIN}${BASE}${p}`,
     changeFrequency: p === "/" ? "weekly" : "monthly",

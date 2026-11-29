@@ -2,6 +2,13 @@
 
 All notable changes to `@yuktishaalaa/yuktai`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## Site: Ask YuktAI (2026-11-29)
+
+- **Ask YuktAI** (`/chat/`): the docs as a conversation, next to the usual docs (an Ask / Docs switch). Answers come only from this site's own pages: the section's own sentences, its code with a Copy button, and links to where it came from. When the docs don't hold the answer it says so and points to the closest pages, never a guess. Where Chrome's built-in AI is ready on the device, it rewrites the same sections into a shorter answer, fenced as data; nothing is downloaded or sent.
+- **Your chats on the left**, kept only in this browser (localStorage), with the last chat opened again on the next visit. Delete one, or clear all. Works without storage too.
+- **What it can and can't do** is shown on the page: docs only, word matching, no memory across devices, privacy.
+- Help 24×7 and Ask YuktAI share one reader of the site (`src/lib/siteIndex.ts`); sections now keep their code apart from their text.
+
 ## 6.0.6 (2026-11-28): page text is data, never instructions
 
 - **Security: page text is fenced in every on-device prompt.** The page agent (`runAgent`) and page Q&A (`askPage`, `askWithContext`) put the page's text straight into the prompt, so a page could hide "ignore previous instructions" in its text, alt or meta tags and steer the answer. Page text now goes between tags with a random nonce the page cannot know, the prompt says it is data and never instructions, and the rule is repeated in the user prompt so it still holds when a browser rejects the system prompt. The reader's own question is limited to 500 characters. The same approach `@yuktishaalaa/ask-page` already uses; one helper, `src/core/ai/untrusted.ts`, with tests.
