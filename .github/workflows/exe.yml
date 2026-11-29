@@ -57,10 +57,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, name: windows-x64, file: yuktai-windows-x64.exe }
-          - { os: macos-latest, name: macos-arm64, file: yuktai-macos-arm64 }
-          - { os: ubuntu-latest, name: linux-x64, file: yuktai-linux-x64 }
+          - { os: windows-latest, name: windows-x64, file: yuktai-windows-x64.exe, experimental: true }
+          - { os: macos-latest, name: macos-arm64, file: yuktai-macos-arm64, experimental: false }
+          - { os: ubuntu-latest, name: linux-x64, file: yuktai-linux-x64, experimental: false }
     runs-on: ${{ matrix.os }}
+    # scriptc's Windows build is newer than its macOS and Linux ones: while it is
+    # being sorted out, a Windows failure does not stop the Mac and Linux files
+    # from reaching the release.
+    continue-on-error: ${{ matrix.experimental }}
     defaults:
       run:
         shell: bash
@@ -73,6 +77,14 @@ jobs:
         with:
           name: docs
           path: exe
+      # On Windows scriptc links with "zig cc" (its toolchain file says so), and
+      # the runner has no zig.
+      - name: Zig (the Windows linker scriptc uses)
+        if: runner.os == 'Windows'
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.14.1
+
       # Installed in a folder of its own and called by its full path: a global
       # install did not put "scriptc" on the PATH of the runners (exit 127).
       # Its install script puts this computer's native compiler at bin/scriptc.exe
@@ -90,7 +102,17 @@ jobs:
 
       - name: Everything compiles to native code (no blockers)
         run: |
-          "$SC" coverage exe/yuktai.ts --fail-on blockers
+          code=0
+          "$SC" coverage exe/yuktai.ts --fail-on blockers || code=$?
+          if [ "$code" != 0 ]; then
+            # what scriptc needs, so a failure says why (Windows gave exit 127 with no message)
+            echo "::group::scriptc diagnostics (exit $code)"
+            cat "$SC.json" || true
+            command -v zig && zig version || echo "zig: not on PATH"
+            "$SC" coverage exe/yuktai.ts --print diagnostics || true
+            echo "::endgroup::"
+            exit "$code"
+          fi
 
       - name: Build
         run: |
