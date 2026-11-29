@@ -131,6 +131,10 @@ jobs:
             Get-ChildItem (Join-Path $bin "..\..\@scriptc") | Select-Object Name
             & $env:SC coverage exe/yuktai.ts --print diagnostics
             Write-Host "diagnostics exit: $LASTEXITCODE"
+            # does scriptc work at all on this runner? (a one-line program)
+            Set-Content -Path "$env:RUNNER_TEMP\hello.ts" -Value 'console.log("hello")'
+            & $env:SC coverage "$env:RUNNER_TEMP\hello.ts"
+            Write-Host "hello.ts coverage exit: $LASTEXITCODE (0xC00000FD = -1073741571 is a stack overflow)"
             Write-Host "::endgroup::"
             exit $code
           }

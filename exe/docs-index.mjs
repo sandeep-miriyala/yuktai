@@ -78,7 +78,9 @@ import type { Section } from "../site/src/lib/search.ts";
 
 export const DOCS_VERSION = ${JSON.stringify(version)};
 export const DOCS_BUILT = ${JSON.stringify(new Date().toISOString().slice(0, 10))};
-export const DOCS: Section[] = ${JSON.stringify(sections)};
+// One string, parsed when the program starts: a large array literal made
+// scriptc overflow its stack on Windows (0xC00000FD) while compiling.
+export const DOCS: Section[] = JSON.parse(${JSON.stringify(JSON.stringify(sections))}) as Section[];
 `;
 writeFileSync(join(here, "docs.generated.ts"), body);
 console.log(`[docs-index] ${sections.length} sections from ${new Set(sections.map((s) => s.page)).size} pages → exe/docs.generated.ts`);
