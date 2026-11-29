@@ -1,15 +1,17 @@
-# yuktai as one file: yuktai.exe (Windows), yuktai (macOS, Linux).
+
+# YuktAI standalone executable
 #
-# It answers YuktAI questions from the docs and gives AI agents three tools
-# over MCP (yuktai_ask, yuktai_search, yuktai_fence), with no Node.js, no npm
-# install and no internet. Built with scriptc (TypeScript → native code).
+# Windows x64: yuktai-windows-x64.exe
+# macOS ARM64:  yuktai-macos-arm64
+# Linux x64:    yuktai-linux-x64
 #
-#   1. docs:  reads the live docs site (its sitemap) into exe/docs.generated.ts
-#   2. build: compiles exe/yuktai.ts on Windows, macOS and Linux, then runs it:
-#             --version, a question, a refusal, and an MCP handshake
-#   3. On a GitHub release, the files and SHA256SUMS.txt are added to it.
-#      Run by hand (Actions → Exe → Run workflow), they are kept as a
-#      download on the run's page for 30 days.
+# Features:
+# - Offline documentation Q&A
+# - Local documentation search
+# - Prompt injection safety utility
+# - MCP server for AI agents
+#
+# Built using ScriptC (TypeScript -> native executable).
 
 name: Exe
 
@@ -30,165 +32,347 @@ env:
   DOCS_SITE: https://sandeep-miriyala.github.io/yuktai
 
 jobs:
+
+  # --------------------------------------------------
+  # JOB 1: Generate embedded documentation
+  # --------------------------------------------------
+
   docs:
-    name: Docs into the exe
+    name: Generate documentation
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: HTML parser for the docs index (not a dependency of the library)
+
+      - name: Install HTML parser
         run: |
-          mkdir -p "$RUNNER_TEMP/dl" && (cd "$RUNNER_TEMP/dl" && npm init -y >/dev/null && npm install --no-audit --no-fund linkedom@0.18.12)
-          ln -s "$RUNNER_TEMP/dl/node_modules" node_modules
-      - name: Read the live docs site
-        run: node exe/docs-index.mjs "$DOCS_SITE"
-      - uses: actions/upload-artifact@v4
+          mkdir -p "$RUNNER_TEMP/dl"
+
+          cd "$RUNNER_TEMP/dl"
+
+          npm init -y
+
+          npm install --no-audit --no-fund linkedom@0.18.12
+
+          ln -s "$RUNNER_TEMP/dl/node_modules" "$GITHUB_WORKSPACE/node_modules"
+
+      - name: Generate documentation index
+        run: |
+          node exe/docs-index.mjs "$DOCS_SITE"
+
+          echo "Generated documentation:"
+          ls -lh exe/docs.generated.ts
+
+      - name: Upload generated documentation
+        uses: actions/upload-artifact@v4
         with:
           name: docs
           path: exe/docs.generated.ts
           retention-days: 1
 
+  # --------------------------------------------------
+  # JOB 2: Build native executables
+  # --------------------------------------------------
+
   build:
     name: Build (${{ matrix.name }})
+
     needs: docs
+
     strategy:
       fail-fast: false
+
       matrix:
         include:
-          - { os: windows-latest, name: windows-x64, file: yuktai-windows-x64.exe, experimental: true }
-          - { os: macos-latest, name: macos-arm64, file: yuktai-macos-arm64, experimental: false }
-          - { os: ubuntu-latest, name: linux-x64, file: yuktai-linux-x64, experimental: false }
+          - os: windows-2022
+            name: windows-x64
+            file: yuktai-windows-x64.exe
+            experimental: true
+
+          - os: macos-latest
+            name: macos-arm64
+            file: yuktai-macos-arm64
+            experimental: false
+
+          - os: ubuntu-latest
+            name: linux-x64
+            file: yuktai-linux-x64
+            experimental: false
+
     runs-on: ${{ matrix.os }}
-    # scriptc's Windows build is newer than its macOS and Linux ones: while it is
-    # being sorted out, a Windows failure does not stop the Mac and Linux files
-    # from reaching the release.
+
     continue-on-error: ${{ matrix.experimental }}
+
     defaults:
       run:
         shell: bash
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      # ----------------------------------------------
+      # Checkout and Node
+      # ----------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+          architecture: x64
+
+      - name: Display build environment
+        run: |
+          node --version
+          node -p "process.arch"
+
+          echo "Runner OS: $RUNNER_OS"
+          echo "Runner architecture: $RUNNER_ARCH"
+
+      # ----------------------------------------------
+      # Download generated docs
+      # ----------------------------------------------
+
+      - name: Download documentation artifact
+        uses: actions/download-artifact@v4
         with:
           name: docs
           path: exe
-      # On Windows scriptc links with "zig cc" (its toolchain file says so), and
-      # the runner has no zig.
-      - name: Zig (the Windows linker scriptc uses)
+
+      - name: Verify documentation artifact
+        run: |
+          test -s exe/docs.generated.ts
+          ls -lh exe/docs.generated.ts
+
+      # ----------------------------------------------
+      # Windows Zig linker
+      # ----------------------------------------------
+
+      - name: Install Zig
         if: runner.os == 'Windows'
         uses: mlugg/setup-zig@v2
         with:
           version: 0.14.1
 
-      # Installed in a folder of its own and called by its full path: a global
-      # install did not put "scriptc" on the PATH of the runners (exit 127).
-      # Its install script puts this computer's native compiler at bin/scriptc.exe
-      # (the same name on every OS).
-      - name: Install scriptc
+      # ----------------------------------------------
+      # Install ScriptC
+      # ----------------------------------------------
+
+      - name: Install ScriptC
         run: |
-          mkdir -p "$RUNNER_TEMP/scriptc" && cd "$RUNNER_TEMP/scriptc"
-          npm init -y >/dev/null
+          mkdir -p "$RUNNER_TEMP/scriptc"
+
+          cd "$RUNNER_TEMP/scriptc"
+
+          npm init -y
+
           npm install --no-audit --no-fund "scriptc@$SCRIPTC_VERSION"
+
           SC="$(pwd)/node_modules/scriptc/bin/scriptc.exe"
-          if command -v cygpath >/dev/null; then SC="$(cygpath -m "$SC")"; fi
+
+          if command -v cygpath >/dev/null; then
+            SC="$(cygpath -m "$SC")"
+          fi
+
+          echo "ScriptC executable: $SC"
+
           ls -la "$(dirname "$SC")"
+
           "$SC" --help | head -1
+
           echo "SC=$SC" >> "$GITHUB_ENV"
 
-      - name: Everything compiles to native code (no blockers)
+      # ----------------------------------------------
+      # ScriptC coverage: Linux and macOS
+      # ----------------------------------------------
+
+      - name: Check ScriptC coverage
         if: runner.os != 'Windows'
         run: |
           "$SC" coverage exe/yuktai.ts --fail-on blockers
 
-      - name: Build
-        if: runner.os != 'Windows'
-        run: |
-          mkdir -p dist
-          "$SC" build exe/yuktai.ts -o "dist/${{ matrix.file }}" --strip
-          ls -la dist
+      # ----------------------------------------------
+      # ScriptC coverage: Windows
+      # ----------------------------------------------
 
-      # Windows: from Git Bash, scriptc stopped with exit 127 and no message, even
-      # with zig present and its toolchain file correct. These run it from
-      # PowerShell, and on failure show whether the TypeScript checker it calls
-      # (tsc.exe) is there and runs.
-      - name: Everything compiles to native code (Windows)
+      - name: Check ScriptC coverage (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          Write-Host "Windows architecture:"
+          Get-CimInstance Win32_OperatingSystem |
+            Select-Object Caption, OSArchitecture
+
+          Write-Host "Node architecture:"
+          node -p "process.arch"
+
+          Write-Host "ScriptC path:"
+          Write-Host $env:SC
+
           & $env:SC coverage exe/yuktai.ts --fail-on blockers
+
           $code = $LASTEXITCODE
+
           if ($code -ne 0) {
-            Write-Host "::group::scriptc diagnostics (exit $code)"
+
+            Write-Host "::group::ScriptC diagnostics"
+
             $bin = Split-Path $env:SC
-            $ts7 = Join-Path $bin "..\..\@scriptc\cli-win32-x64-msvc\dist\lib\typescript\lib\tsc.exe"
-            Write-Host "tsc.exe exists: $(Test-Path $ts7)"
-            if (Test-Path $ts7) { & $ts7 --version; Write-Host "tsc.exe exit: $LASTEXITCODE" }
-            Get-ChildItem (Join-Path $bin "..\..\@scriptc") | Select-Object Name
-            & $env:SC coverage exe/yuktai.ts --print diagnostics
-            Write-Host "diagnostics exit: $LASTEXITCODE"
-            # does scriptc work at all on this runner? (a one-line program)
-            Set-Content -Path "$env:RUNNER_TEMP\hello.ts" -Value 'console.log("hello")'
-            & $env:SC coverage "$env:RUNNER_TEMP\hello.ts"
-            Write-Host "hello.ts coverage exit: $LASTEXITCODE (0xC00000FD = -1073741571 is a stack overflow)"
+
+            Write-Host "ScriptC exit code: $code"
+
+            Write-Host "Compiler directory:"
+            Get-ChildItem (Join-Path $bin "..\..\@scriptc") |
+              Select-Object Name
+
+            # Test a minimal TypeScript program.
+            $hello = Join-Path $env:RUNNER_TEMP "hello.ts"
+
+            Set-Content -Path $hello `
+              -Value 'console.log("hello")'
+
+            Write-Host "Testing minimal TypeScript file..."
+
+            & $env:SC coverage $hello
+
+            Write-Host "Hello coverage exit: $LASTEXITCODE"
+
             Write-Host "::endgroup::"
+
             exit $code
           }
 
-      - name: Build (Windows)
+      # ----------------------------------------------
+      # Build: Linux and macOS
+      # ----------------------------------------------
+
+      - name: Build executable
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p dist
+
+          "$SC" build exe/yuktai.ts \
+            -o "dist/${{ matrix.file }}" \
+            --strip
+
+          ls -lh dist
+
+      # ----------------------------------------------
+      # Build: Windows
+      # ----------------------------------------------
+
+      - name: Build executable (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          & $env:SC build exe/yuktai.ts -o "dist/${{ matrix.file }}" --strip
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          & $env:SC build exe/yuktai.ts `
+            -o "dist/${{ matrix.file }}" `
+            --strip
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
           Get-ChildItem dist
 
-      - name: Run it (version, an answer, a refusal, MCP)
+      # ----------------------------------------------
+      # Test executable
+      # ----------------------------------------------
+
+      - name: Test CLI and MCP
+        shell: bash
         run: |
           Y="./dist/${{ matrix.file }}"
+
+          echo "Testing version..."
           "$Y" --version
+
+          echo "Testing documentation Q&A..."
           "$Y" ask "How do I add YuktAI to a Next.js app?" | tee answer.txt
+
           grep -q "sandeep-miriyala.github.io/yuktai/" answer.txt
-          if "$Y" ask "What is the capital of France?"; then echo "should have said it is not in the docs"; exit 1; fi
+
+          echo "Testing documentation-only refusal..."
+          if "$Y" ask "What is the capital of France?"; then
+            echo "Expected refusal for unrelated question"
+            exit 1
+          fi
+
+          echo "Testing MCP..."
+
           printf '%s\n' \
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
             '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
             '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"yuktai_ask","arguments":{"question":"Which Telugu fonts does MiRa have?"}}}' \
             | "$Y" mcp | tee mcp.txt
+
           grep -q '"name":"yuktai"' mcp.txt
           grep -q '"yuktai_fence"' mcp.txt
           grep -q '"id":3,"result"' mcp.txt
 
-      - uses: actions/upload-artifact@v4
+          echo "All executable tests passed."
+
+      # ----------------------------------------------
+      # Upload platform artifact
+      # ----------------------------------------------
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.file }}
           path: dist/${{ matrix.file }}
           retention-days: 30
 
+  # --------------------------------------------------
+  # JOB 3: Attach executables to GitHub release
+  # --------------------------------------------------
+
   release:
-    name: Add to the release
+    name: Publish release assets
+
     if: github.event_name == 'release'
+
     needs: build
+
     runs-on: ubuntu-latest
+
     permissions:
       contents: write
+
     steps:
-      - uses: actions/download-artifact@v4
+
+      - name: Download successful platform builds
+        uses: actions/download-artifact@v4
         with:
           path: dist
           pattern: yuktai-*
           merge-multiple: true
-      - name: Checksums and upload
+
+      - name: Generate SHA256 checksums and upload
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
+
+          ls -lh
+
           sha256sum yuktai-* > SHA256SUMS.txt
+
           cat SHA256SUMS.txt
-          gh release upload "${{ github.event.release.tag_name }}" yuktai-* SHA256SUMS.txt --clobber --repo "${{ github.repository }}"
+
+          gh release upload \
+            "${{ github.event.release.tag_name }}" \
+            yuktai-* \
+            SHA256SUMS.txt \
+            --clobber \
+            --repo "${{ github.repository }}"
