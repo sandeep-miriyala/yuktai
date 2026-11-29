@@ -73,16 +73,29 @@ jobs:
         with:
           name: docs
           path: exe
+      # Installed in a folder of its own and called by its full path: a global
+      # install did not put "scriptc" on the PATH of the runners (exit 127).
+      # Its install script puts this computer's native compiler at bin/scriptc.exe
+      # (the same name on every OS).
       - name: Install scriptc
-        run: npm install -g --no-audit --no-fund "scriptc@$SCRIPTC_VERSION"
+        run: |
+          mkdir -p "$RUNNER_TEMP/scriptc" && cd "$RUNNER_TEMP/scriptc"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund "scriptc@$SCRIPTC_VERSION"
+          SC="$(pwd)/node_modules/scriptc/bin/scriptc.exe"
+          if command -v cygpath >/dev/null; then SC="$(cygpath -m "$SC")"; fi
+          ls -la "$(dirname "$SC")"
+          "$SC" --help | head -1
+          echo "SC=$SC" >> "$GITHUB_ENV"
 
       - name: Everything compiles to native code (no blockers)
-        run: scriptc coverage exe/yuktai.ts --fail-on blockers
+        run: |
+          "$SC" coverage exe/yuktai.ts --fail-on blockers
 
       - name: Build
         run: |
           mkdir -p dist
-          scriptc build exe/yuktai.ts -o "dist/${{ matrix.file }}" --strip
+          "$SC" build exe/yuktai.ts -o "dist/${{ matrix.file }}" --strip
           ls -la dist
 
       - name: Run it (version, an answer, a refusal, MCP)
