@@ -1,313 +1,86 @@
+// Builds exe/docs.generated.ts from the built site (site/out), so yuktai.exe
+// can answer from the YuktAI docs with no internet.
+//
+// The pages are cut into sections exactly as Ask YuktAI does in the browser
+// (site/src/lib/search.ts, sectionsFrom), so the exe and the site give the
+// same answers.
+//
+//   node exe/docs-index.mjs [site/out]                         from a local build
+//   node exe/docs-index.mjs https://sandeep-miriyala.github.io/yuktai   from the live site
+//   (Node 22 needs --experimental-strip-types; Node 24 needs no flag)
+//
+// Needs linkedom for the HTML parsing: npm install --no-save linkedom
 
-/**
- * Builds exe/docs.generated.ts from the built YuktAI website.
- *
- * The generated documentation is embedded in the executable.
- * No internet connection is needed at runtime.
- *
- * Usage:
- *   node exe/docs-index.mjs
- *   node exe/docs-index.mjs site/out
- *   node exe/docs-index.mjs https://sandeep-miriyala.github.io/yuktai
- *
- * Node 22:
- *   --experimental-strip-types
- *
- * Node 24:
- *   No flag required.
- *
- * Dependency:
- *   npm install --no-save linkedom
- */
-
-import {
-  readFileSync,
-  readdirSync,
-  statSync,
-  writeFileSync,
-  existsSync,
-} from "node:fs";
-
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHTML } from "linkedom";
-
 import { sectionsFrom } from "../site/src/lib/search.ts";
 
-/* ---------- configuration ---------- */
-
 const here = fileURLToPath(new URL(".", import.meta.url));
-
 const FROM = process.argv[2] ?? join(here, "../site/out");
-
 const LIVE = /^https?:\/\//.test(FROM);
-
-// Keep generated TypeScript string literals small.
-// This avoids one enormous string literal during ScriptC compilation.
-const CHUNK_SIZE = 12_000;
-
-const OUTPUT = join(here, "docs.generated.ts");
-
 if (!LIVE && !existsSync(join(FROM, "index.html"))) {
-  console.error(
-    `[docs-index] ${FROM}/index.html not found. ` +
-    "Build the site first (cd site && npm run build)."
-  );
-
+  console.error(`[docs-index] ${FROM}/index.html not found. Build the site first (cd site && npm run build).`);
   process.exit(1);
 }
 
-/* ---------- excluded pages ---------- */
-
-const SKIP = new Set([
-  "/404/",
-  "/_not-found/",
-  "/chat/",
-  "/screenshots/",
-  "/brand/",
-  "/downloads/",
-  "/diagrams/",
-]);
-
-/* ---------- discover local pages ---------- */
+// Pages that are not documentation
+const SKIP = new Set(["/404/", "/_not-found/", "/chat/", "/screenshots/", "/brand/", "/downloads/", "/diagrams/"]);
 
 function pages(dir) {
   const found = [];
-
   for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-
+    const p = join(dir, name);
     if (name.startsWith("_next")) continue;
-
-    const info = statSync(path);
-
-    if (info.isDirectory()) {
-      found.push(...pages(path));
-    } else if (name === "index.html") {
-      found.push(path);
-    }
+    if (statSync(p).isDirectory()) found.push(...pages(p));
+    else if (name === "index.html") found.push(p);
   }
-
   return found;
 }
 
-/* ---------- documentation sources ---------- */
-
-/**
- * Returns:
- * [
- *   [pagePath, asyncHtmlReader],
- *   ...
- * ]
- */
+/** [page path, how to read its HTML] for every page */
 async function sources() {
   if (!LIVE) {
     return pages(FROM).sort().map((file) => {
-      const rel = relative(FROM, file)
-        .split(sep)
-        .slice(0, -1)
-        .join("/");
-
-      const href = rel ? `/${rel}/` : "/";
-
-      return [
-        href,
-        async () => readFileSync(file, "utf8"),
-      ];
+      const rel = relative(FROM, file).split(sep).slice(0, -1).join("/");
+      return [rel ? `/${rel}/` : "/", async () => readFileSync(file, "utf8")];
     });
   }
-
-  // Live site: discover pages through sitemap.xml.
+  // the live site: its sitemap lists every page
   const base = FROM.replace(/\/+$/, "");
-
-  const response = await fetch(`${base}/sitemap.xml`);
-
-  if (!response.ok) {
-    throw new Error(
-      `sitemap.xml: HTTP ${response.status}`
-    );
-  }
-
-  const sitemap = await response.text();
-
-  const basePath = new URL(base).pathname.replace(/\/+$/, "");
-
-  const urls = [
-    ...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g),
-  ].map((match) => match[1].trim());
-
-  return urls.map((url) => {
-    const pathname = new URL(url).pathname;
-
-    const href =
-      pathname.slice(basePath.length) || "/";
-
-    return [
-      href,
-      async () => {
-        const result = await fetch(url);
-
-        if (!result.ok) {
-          throw new Error(`HTTP ${result.status}`);
-        }
-
-        return result.text();
-      },
-    ];
-  });
+  const res = await fetch(`${base}/sitemap.xml`);
+  if (!res.ok) throw new Error(`sitemap.xml: HTTP ${res.status}`);
+  const locs = [...(await res.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+  return locs.map((url) => [new URL(url).pathname.slice(new URL(base).pathname.length) || "/", async () => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.text();
+  }]);
 }
 
-/* ---------- extract documentation ---------- */
-
-const clean = (value) =>
-  (value ?? "").replace(/\s+/g, " ").trim();
-
+const clean = (s) => (s ?? "").replace(/\s+/g, " ").trim();
 const sections = [];
-
 for (const [href, read] of await sources()) {
   if (SKIP.has(href)) continue;
-
   try {
-    const html = await read();
-
-    const { document } = parseHTML(html);
-
-    const title =
-      clean(document.querySelector("main h1")?.textContent) ||
-      clean(document.title).replace(
-        /\s*[|·–-]\s*YuktAI.*$/,
-        ""
-      ) ||
-      href;
-
-    // Use the same section extraction as Ask YuktAI.
-    sections.push(
-      ...sectionsFrom(document, href, title)
-    );
-
+    const { document } = parseHTML(await read());
+    const title = clean(document.querySelector("main h1")?.textContent) || clean(document.title).replace(/\s*[|·–-]\s*YuktAI.*$/, "") || href;
+    sections.push(...sectionsFrom(document, href, title));
   } catch (error) {
-    console.error(
-      `[docs-index] Could not read ${href}:`,
-      error
-    );
+    console.error(`[docs-index] could not read ${href}:`, error);
   }
 }
 
-/* ---------- package version ---------- */
-
-const packageJson = JSON.parse(
-  readFileSync(
-    join(here, "../package.json"),
-    "utf8"
-  )
-);
-
-const version = packageJson.version;
-
-const built = new Date()
-  .toISOString()
-  .slice(0, 10);
-
-/* ---------- serialize documentation ---------- */
-
-// Serialize once.
-const serialized = JSON.stringify(sections);
-
-/**
- * Split a string into manageable chunks.
- *
- * Do not split UTF-16 surrogate pairs.
- */
-function splitIntoChunks(value, chunkSize) {
-  const chunks = [];
-
-  let start = 0;
-
-  while (start < value.length) {
-    let end = Math.min(
-      start + chunkSize,
-      value.length
-    );
-
-    if (end < value.length) {
-      const lastCode = value.charCodeAt(end - 1);
-
-      // Prevent splitting a surrogate pair.
-      if (
-        lastCode >= 0xd800 &&
-        lastCode <= 0xdbff
-      ) {
-        end--;
-      }
-    }
-
-    chunks.push(value.slice(start, end));
-
-    start = end;
-  }
-
-  return chunks.length ? chunks : ["[]"];
-}
-
-const chunks = splitIntoChunks(
-  serialized,
-  CHUNK_SIZE
-);
-
-/* ---------- generate TypeScript ---------- */
-
-// Each chunk becomes a small string literal.
-// The flat array contains strings, not nested documentation objects.
-const chunksCode = chunks
-  .map((chunk) => `  ${JSON.stringify(chunk)}`)
-  .join(",\n");
-
-const body = `/**
- * Generated by exe/docs-index.mjs.
- * Do not edit manually.
- *
- * YuktAI documentation embedded at build time.
- * No internet connection is required at runtime.
- */
+const version = JSON.parse(readFileSync(join(here, "../package.json"), "utf8")).version;
+const body = `// Made by exe/docs-index.mjs from the built site. Do not edit; run it again.
+import type { Section } from "../site/src/lib/search.ts";
 
 export const DOCS_VERSION = ${JSON.stringify(version)};
-
-export const DOCS_BUILT = ${JSON.stringify(built)};
-
-// Documentation is split into small string chunks.
-// This reduces compiler pressure on ScriptC,
-// including Windows stack overflow issues (0xC00000FD).
-
-const DOCS_JSON_PARTS = [
-${chunksCode}
-] as const;
-
-// Reconstruct and parse documentation at runtime.
-export const DOCS = JSON.parse(
-  DOCS_JSON_PARTS.join("")
-) as any[];
+export const DOCS_BUILT = ${JSON.stringify(new Date().toISOString().slice(0, 10))};
+// One string, parsed when the program starts: a large array literal made
+// scriptc overflow its stack on Windows (0xC00000FD) while compiling.
+export const DOCS: Section[] = JSON.parse(${JSON.stringify(JSON.stringify(sections))}) as Section[];
 `;
-
-/* ---------- write generated file ---------- */
-
-writeFileSync(OUTPUT, body, "utf8");
-
-const pageCount = new Set(
-  sections.map((section) => section.page)
-).size;
-
-console.log(
-  `[docs-index] ${sections.length} sections from ${pageCount} pages`
-);
-
-console.log(
-  `[docs-index] JSON size: ${Buffer.byteLength(serialized, "utf8")} bytes`
-);
-
-console.log(
-  `[docs-index] String chunks: ${chunks.length}`
-);
-
-console.log(
-  `[docs-index] Generated: ${OUTPUT}`
-);
+writeFileSync(join(here, "docs.generated.ts"), body);
+console.log(`[docs-index] ${sections.length} sections from ${new Set(sections.map((s) => s.page)).size} pages → exe/docs.generated.ts`);

@@ -59,7 +59,11 @@ are inside the file, read once when it is built. No accounts, no analytics.
 - Answers come from matching words, like Ask YuktAI on the site; they are in
   English.
 - It is built with [scriptc](https://scriptc.dev/) (TypeScript to native code),
-  which is still experimental.
+  which is still experimental: about 1.4 MB. On Windows scriptc 0.4.17 stops
+  with a stack overflow on this program, so the Windows file is built with
+  [Bun](https://bun.sh/) instead (`bun build --compile`): the same code and
+  answers, about 110 MB. The workflow switches back by itself once scriptc
+  builds it.
 
 ## How it is built
 
