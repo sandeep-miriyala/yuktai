@@ -53,19 +53,14 @@ jobs:
       - name: Install HTML parser
         run: |
           mkdir -p "$RUNNER_TEMP/dl"
-
           cd "$RUNNER_TEMP/dl"
-
           npm init -y
-
           npm install --no-audit --no-fund linkedom@0.18.12
-
           ln -s "$RUNNER_TEMP/dl/node_modules" "$GITHUB_WORKSPACE/node_modules"
 
       - name: Generate documentation index
         run: |
           node exe/docs-index.mjs "$DOCS_SITE"
-
           echo "Generated documentation:"
           ls -lh exe/docs.generated.ts
 
@@ -82,12 +77,10 @@ jobs:
 
   build:
     name: Build (${{ matrix.name }})
-
     needs: docs
 
     strategy:
       fail-fast: false
-
       matrix:
         include:
           - os: windows-2022
@@ -106,7 +99,6 @@ jobs:
             experimental: false
 
     runs-on: ${{ matrix.os }}
-
     continue-on-error: ${{ matrix.experimental }}
 
     defaults:
@@ -132,7 +124,6 @@ jobs:
         run: |
           node --version
           node -p "process.arch"
-
           echo "Runner OS: $RUNNER_OS"
           echo "Runner architecture: $RUNNER_ARCH"
 
@@ -159,7 +150,20 @@ jobs:
         if: runner.os == 'Windows'
         uses: mlugg/setup-zig@v2
         with:
-          version: 0.14.1
+          version: 0.16.0
+
+      - name: Verify Windows toolchain
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Write-Host "Zig version:"
+          zig version
+
+          Write-Host "Zig compiler:"
+          zig cc --version
+
+          Write-Host "ScriptC version:"
+          & $env:SC --version
 
       # ----------------------------------------------
       # Install ScriptC
@@ -168,11 +172,8 @@ jobs:
       - name: Install ScriptC
         run: |
           mkdir -p "$RUNNER_TEMP/scriptc"
-
           cd "$RUNNER_TEMP/scriptc"
-
           npm init -y
-
           npm install --no-audit --no-fund "scriptc@$SCRIPTC_VERSION"
 
           SC="$(pwd)/node_modules/scriptc/bin/scriptc.exe"
@@ -182,11 +183,8 @@ jobs:
           fi
 
           echo "ScriptC executable: $SC"
-
           ls -la "$(dirname "$SC")"
-
           "$SC" --help | head -1
-
           echo "SC=$SC" >> "$GITHUB_ENV"
 
       # ----------------------------------------------
@@ -217,35 +215,26 @@ jobs:
           Write-Host $env:SC
 
           & $env:SC coverage exe/yuktai.ts --fail-on blockers
-
           $code = $LASTEXITCODE
 
           if ($code -ne 0) {
-
             Write-Host "::group::ScriptC diagnostics"
 
             $bin = Split-Path $env:SC
-
             Write-Host "ScriptC exit code: $code"
 
             Write-Host "Compiler directory:"
             Get-ChildItem (Join-Path $bin "..\..\@scriptc") |
               Select-Object Name
 
-            # Test a minimal TypeScript program.
             $hello = Join-Path $env:RUNNER_TEMP "hello.ts"
-
-            Set-Content -Path $hello `
-              -Value 'console.log("hello")'
+            Set-Content -Path $hello -Value 'console.log("hello")'
 
             Write-Host "Testing minimal TypeScript file..."
-
             & $env:SC coverage $hello
-
             Write-Host "Hello coverage exit: $LASTEXITCODE"
 
             Write-Host "::endgroup::"
-
             exit $code
           }
 
@@ -257,11 +246,9 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           mkdir -p dist
-
           "$SC" build exe/yuktai.ts \
             -o "dist/${{ matrix.file }}" \
             --strip
-
           ls -lh dist
 
       # ----------------------------------------------
@@ -339,9 +326,7 @@ jobs:
 
   release:
     name: Publish release assets
-
     if: github.event_name == 'release'
-
     needs: build
 
     runs-on: ubuntu-latest
@@ -350,7 +335,6 @@ jobs:
       contents: write
 
     steps:
-
       - name: Download successful platform builds
         uses: actions/download-artifact@v4
         with:
@@ -363,11 +347,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
-
           ls -lh
 
           sha256sum yuktai-* > SHA256SUMS.txt
-
           cat SHA256SUMS.txt
 
           gh release upload \
