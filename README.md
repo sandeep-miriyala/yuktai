@@ -256,7 +256,7 @@ Check a download with [SHA256SUMS.txt](https://github.com/sandeep-miriyala/yukta
 yuktai-windows-x64.exe ask "How do I add YuktAI to a Next.js app?"
 ```
 
-Windows says "Windows protected your PC" the first time, because the file is not signed: choose **More info → Run anyway**.
+**Windows: double-click it to install** (Start menu, PATH, Settings → Apps; no administrator rights). It says "Windows protected your PC" the first time, because the file is not signed: choose **More info → Run anyway**.
 
 ## Compatibility
 

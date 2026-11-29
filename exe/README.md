@@ -21,6 +21,19 @@ Invoke-WebRequest https://github.com/sandeep-miriyala/yuktai/releases/download/e
 .\yuktai.exe --version
 ```
 
+## Install on Windows: one double-click
+
+Double-click `yuktai-windows-x64.exe`. It asks **"Install YuktAI on this computer?"**;
+press Enter and it:
+
+- copies itself to `%LOCALAPPDATA%\Programs\YuktAI\yuktai.exe` (for you only, no administrator rights)
+- adds that folder to your PATH, so `yuktai` works in any new terminal
+- adds **YuktAI** to the Start menu, and to **Settings → Apps** so you can remove it there
+
+Then the same window lets you ask questions. Later, open **YuktAI** from the
+Start menu to ask more. To remove it: **Settings → Apps → YuktAI → Uninstall**,
+or `yuktai uninstall`. Prefer not to install? Answer `n` and use the file as it is.
+
 ## Use it yourself
 
 ```

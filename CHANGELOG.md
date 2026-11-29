@@ -4,6 +4,8 @@ All notable changes to `@yuktishaalaa/yuktai`. The format follows [Keep a Change
 
 ## yuktai.exe: YuktAI in one file (2026-11-29)
 
+- **Windows: one double-click installs it.** It offers to install for the user (no administrator rights): `%LOCALAPPDATA%\Programs\YuktAI`, PATH, Start menu, Settings → Apps; then asks questions in its own window. `yuktai install` and `yuktai uninstall` do the same from a terminal.
+
 - **One file, no Node.js, no npm install, no internet** (`exe/`): `yuktai ask`, `yuktai search`, `yuktai fence`, and `yuktai mcp` for AI agents (tools `yuktai_ask`, `yuktai_search`, `yuktai_fence`). The docs are inside the file; answers use the same code as Ask YuktAI on the site, from the docs only, with links. About 1.4 MB, answers in milliseconds. Built with scriptc (TypeScript to native code, experimental).
 - `.github/workflows/exe.yml` builds it for Windows, macOS and Linux on every GitHub release, runs each file (a question, a refusal, an MCP handshake) and adds them with `SHA256SUMS.txt` to the release.
 - `src/core/ai/untrusted.ts`: the nonce is written in base 36 by a small helper instead of `toString(36)`, so the native build can compile it. Same output.
