@@ -21,18 +21,95 @@ Invoke-WebRequest https://github.com/sandeep-miriyala/yuktai/releases/latest/dow
 .\yuktai.exe --version
 ```
 
-## Install on Windows: one double-click
+## Try it: step by step
 
-Double-click `yuktai-windows-x64.exe`. It asks **"Install YuktAI on this computer?"**;
-press Enter and it:
+Five minutes, no developer tools. Each step says what you should see.
 
-- copies itself to `%LOCALAPPDATA%\Programs\YuktAI\yuktai.exe` (for you only, no administrator rights)
+### Windows (tested on Windows 11, 29 November 2026)
+
+**1. Download.** Click [yuktai-windows-x64.exe](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/yuktai-windows-x64.exe).
+If the browser says the file isn't commonly downloaded, choose **Keep**.
+
+**2. Double-click it** in your Downloads folder. Windows says "Windows protected your PC"
+the first time, because the file is not signed: choose **More info → Run anyway**.
+You should see:
+
+<p><img src="screenshots/1-double-click.png" alt="The YuktAI window: version, 'Runs on this computer only. Nothing is sent anywhere.' and the question 'Install YuktAI on this computer (Start menu and PATH, for you only)? [Y/n]'" width="720"></p>
+
+**3. Press Enter** (or type `y`). It installs for you only, with no administrator rights:
+
+- copies itself to `%LOCALAPPDATA%\Programs\YuktAI\yuktai.exe`
 - adds that folder to your PATH, so `yuktai` works in any new terminal
-- adds **YuktAI** to the Start menu, and to **Settings → Apps** so you can remove it there
+- adds **YuktAI** to the Start menu, and to **Settings → Apps**
 
-Then the same window lets you ask questions. Later, open **YuktAI** from the
-Start menu to ask more. To remove it: **Settings → Apps → YuktAI → Uninstall**,
-or `yuktai uninstall`. Prefer not to install? Answer `n` and use the file as it is.
+<p><img src="screenshots/2-installed.png" alt="After pressing y: 'Installed: C:\Users\...\AppData\Local\Programs\YuktAI\yuktai.exe', the Start menu and uninstall notes, and a prompt to ask a question" width="720"></p>
+
+**4. Ask a question** at the `>` prompt, for example `Which Telugu fonts does MiRa have?`
+You get the answer from the docs, with links. Ask something outside YuktAI, like
+`What is the capital of France?`, and it says it couldn't find that in the docs: it never guesses.
+Press Enter on an empty line to close the window.
+
+**5. Check it is installed.** Open **Settings → Apps → Installed apps** and search `yuktai`:
+
+<p><img src="screenshots/3-settings-apps.png" alt="Windows Settings, Apps, Installed apps: searching yuktai finds 1 app, YuktAI, installed 11/29/2026" width="720"></p>
+
+Also: press the Windows key and type **YuktAI** (it opens straight to the questions), and in a
+**new** terminal run `yuktai --version`.
+
+**6. Remove it** (optional): **Settings → Apps → YuktAI → ⋯ → Uninstall**, or `yuktai uninstall`.
+The Start menu entry, PATH entry and folder go away.
+
+Prefer not to install? Answer `n` at step 3 and use the file as it is.
+
+### Mac (Apple silicon: M1 and newer)
+
+Not yet tried on a real Mac by us; the file is built and run on a macOS runner on every release.
+Please [tell us](https://github.com/sandeep-miriyala/yuktai/issues) how it goes.
+
+1. Download [yuktai-macos-arm64](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/yuktai-macos-arm64).
+2. Open **Terminal** and run:
+   ```
+   cd ~/Downloads
+   chmod +x yuktai-macos-arm64
+   ./yuktai-macos-arm64 --version
+   ```
+3. macOS may say it "cannot be opened because the developer cannot be verified" (the file is not signed).
+   Open **System Settings → Privacy & Security**, scroll down, choose **Open Anyway** for
+   `yuktai-macos-arm64`, then run the command again and choose **Open**.
+4. Ask a question:
+   ```
+   ./yuktai-macos-arm64 ask "Which Telugu fonts does MiRa have?"
+   ```
+5. To use it from anywhere (optional):
+   ```
+   mkdir -p ~/.local/bin && mv yuktai-macos-arm64 ~/.local/bin/yuktai
+   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+   ```
+   Open a new Terminal window and run `yuktai --version`. To remove it: `rm ~/.local/bin/yuktai`.
+
+Intel Macs: not built yet.
+
+### Linux (x64)
+
+```
+cd ~/Downloads
+chmod +x yuktai-linux-x64
+./yuktai-linux-x64 --version
+./yuktai-linux-x64 ask "Which Telugu fonts does MiRa have?"
+```
+
+From anywhere (optional): `mkdir -p ~/.local/bin && mv yuktai-linux-x64 ~/.local/bin/yuktai`.
+
+### What "working" looks like (all systems)
+
+| You run | You should see |
+|---|---|
+| `--version` | `YuktAI 6.x · docs of <date> · GPL-3.0-only · Yuktishaalaa (Sandeep Miriyala)` |
+| `ask "How do I add YuktAI to a Next.js app?"` | An answer, a code block, and links to the docs pages |
+| `ask "What is the capital of France?"` | "I couldn't find that in the YuktAI docs, so I won't guess." |
+| `search "telugu fonts"` | A list of docs sections with links |
+
+Something different? [Open an issue](https://github.com/sandeep-miriyala/yuktai/issues) with a screenshot.
 
 ## Use it yourself
 
