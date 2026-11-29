@@ -246,11 +246,11 @@ Ten free packages, one family: eight on npm, one on PyPI, one on crates.io.
 
 | Your computer | Download |
 |---|---|
-| Windows | [yuktai-windows-x64.exe](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-windows-x64.exe) |
-| Mac (Apple silicon) | [yuktai-macos-arm64](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-macos-arm64) |
-| Linux | [yuktai-linux-x64](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-linux-x64) |
+| Windows | [yuktai-windows-x64.exe](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/yuktai-windows-x64.exe) |
+| Mac (Apple silicon) | [yuktai-macos-arm64](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/yuktai-macos-arm64) |
+| Linux | [yuktai-linux-x64](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/yuktai-linux-x64) |
 
-Check a download with [SHA256SUMS.txt](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/SHA256SUMS.txt). All versions: [Releases](https://github.com/sandeep-miriyala/yuktai/releases).
+Check a download with [SHA256SUMS.txt](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/SHA256SUMS.txt). All versions: [Releases](https://github.com/sandeep-miriyala/yuktai/releases).
 
 ```
 yuktai-windows-x64.exe ask "How do I add YuktAI to a Next.js app?"

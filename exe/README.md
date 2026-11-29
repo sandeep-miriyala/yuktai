@@ -6,18 +6,18 @@ It answers questions about YuktAI from the YuktAI docs, and gives AI agents
 
 | Your computer | Download |
 |---|---|
-| Windows | [yuktai-windows-x64.exe](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-windows-x64.exe) |
-| Mac (Apple silicon) | [yuktai-macos-arm64](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-macos-arm64) |
-| Linux | [yuktai-linux-x64](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-linux-x64) |
+| Windows | [yuktai-windows-x64.exe](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/yuktai-windows-x64.exe) |
+| Mac (Apple silicon) | [yuktai-macos-arm64](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/yuktai-macos-arm64) |
+| Linux | [yuktai-linux-x64](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/yuktai-linux-x64) |
 
-Check a download with [SHA256SUMS.txt](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/SHA256SUMS.txt). Newer versions
+Check a download with [SHA256SUMS.txt](https://github.com/sandeep-miriyala/yuktai/releases/latest/download/SHA256SUMS.txt). Newer versions
 are on the [Releases](https://github.com/sandeep-miriyala/yuktai/releases) page.
 Rename yours to `yuktai.exe` (or `yuktai`) if you like; the examples below use that name.
 
 From PowerShell:
 
 ```
-Invoke-WebRequest https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-windows-x64.exe -OutFile yuktai.exe
+Invoke-WebRequest https://github.com/sandeep-miriyala/yuktai/releases/latest/download/yuktai-windows-x64.exe -OutFile yuktai.exe
 .\yuktai.exe --version
 ```
 
