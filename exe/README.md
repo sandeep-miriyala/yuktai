@@ -1,0 +1,84 @@
+# yuktai.exe: YuktAI in one file
+
+**One file. No Node.js, no npm install, no internet.** Download it, run it.
+It answers questions about YuktAI from the YuktAI docs, and gives AI agents
+(Claude, VS Code, Cursor and others) three tools over MCP.
+
+| Your computer | File |
+|---|---|
+| Windows | `yuktai-windows-x64.exe` |
+| Mac (Apple silicon) | `yuktai-macos-arm64` |
+| Linux | `yuktai-linux-x64` |
+
+Get them from the **Releases** page of this repository, and rename yours to
+`yuktai.exe` (or `yuktai`) if you like; the examples below use that name. `SHA256SUMS.txt`
+there lets you check a download.
+
+## Use it yourself
+
+```
+yuktai ask "How do I add YuktAI to a Next.js app?"
+yuktai search "telugu fonts"
+yuktai fence "<text you copied from a web page>"
+yuktai --version
+```
+
+- **ask** answers from the docs: their own sentences, the code, and links to
+  the pages. When the docs don't cover a question it says so and points to
+  the closest pages. **It never guesses.**
+- **search** lists the docs sections that have your words.
+- **fence** wraps untrusted text (a web page, an email) between tags with a
+  random nonce, with the rule to put in your prompt, so instructions hidden
+  in the text are read as data and never obeyed. The same fence YuktAI uses
+  in the browser (`src/core/ai/untrusted.ts`).
+
+## Give it to an AI agent (MCP)
+
+Add one MCP server in your agent's settings:
+
+```json
+"yuktai": { "command": "C:\\tools\\yuktai.exe", "args": ["mcp"] }
+```
+
+On a Mac or Linux, give the file's path instead (`/Users/you/tools/yuktai-macos-arm64`).
+The agent then has `yuktai_ask`, `yuktai_search` and `yuktai_fence`.
+
+## Privacy
+
+**It runs on your computer only.** There is no network code in it: the docs
+are inside the file, read once when it is built. No accounts, no analytics.
+
+## Things to know
+
+- **Windows warns the first time** ("Windows protected your PC", unknown
+  publisher), because the file is not signed: signing costs money and YuktAI
+  is free. Choose **More info → Run anyway**. macOS may say the same; right-click
+  the file → **Open**.
+- The docs are those of the day it was built (`yuktai --version` shows the
+  date). A new release brings new docs.
+- Answers come from matching words, like Ask YuktAI on the site; they are in
+  English.
+- It is built with [scriptc](https://scriptc.dev/) (TypeScript to native code),
+  which is still experimental.
+
+## How it is built
+
+`.github/workflows/exe.yml`, on every GitHub release (or by hand from the
+Actions tab):
+
+1. `exe/docs-index.mjs` reads the live docs site into `exe/docs.generated.ts`,
+   cutting pages into sections the same way Ask YuktAI does in the browser.
+2. `scriptc coverage` checks every line compiles to native code, then
+   `scriptc build exe/yuktai.ts` makes the file on Windows, macOS and Linux.
+3. Each file is run: `--version`, a question, a refusal, and an MCP handshake.
+4. The files and `SHA256SUMS.txt` are added to the release.
+
+To build one yourself (Node 24 or newer, and a C linker):
+
+```
+npm install --no-save linkedom
+node exe/docs-index.mjs https://sandeep-miriyala.github.io/yuktai
+npx scriptc@0.4.17 build exe/yuktai.ts -o yuktai --strip
+```
+
+GPL-3.0-only · Yuktishaalaa AI Lab · Sandeep Miriyala

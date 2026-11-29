@@ -240,6 +240,8 @@ Ten free packages, one family: eight on npm, one on PyPI, one on crates.io.
 | [`@yuktishaalaa/shubhalekha`](https://www.npmjs.com/package/@yuktishaalaa/shubhalekha) | శుభలేఖ: invitation pages for 15 Indian celebrations in 22 Indian languages ([guide](https://sandeep-miriyala.github.io/yuktai/shubhalekha/)) |
 | [`@yuktishaalaa/mira`](https://www.npmjs.com/package/@yuktishaalaa/mira) | `<script src="https://cdn.jsdelivr.net/npm/@yuktishaalaa/mira" defer></script>` | MiRa (మిరా): `<mira h1 font="ntr">మిరా</mira h1>`, any HTML element in 22 free Telugu fonts ([guide](https://sandeep-miriyala.github.io/yuktai/mira/)) |
 
+**No Node.js?** `yuktai.exe` (and `yuktai` for Mac and Linux) is one file from the [Releases](https://github.com/sandeep-miriyala/yuktai/releases) page: it answers from the docs with no internet, and gives AI agents three tools over MCP ([how](exe/README.md)).
+
 ## Compatibility
 
 Next.js 13–16 · React 18–19 · Node 18+ · All modern browsers · jQuery 1.12–4.0

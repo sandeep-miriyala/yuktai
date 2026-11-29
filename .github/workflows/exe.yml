@@ -1,0 +1,131 @@
+# yuktai as one file: yuktai.exe (Windows), yuktai (macOS, Linux).
+#
+# It answers YuktAI questions from the docs and gives AI agents three tools
+# over MCP (yuktai_ask, yuktai_search, yuktai_fence), with no Node.js, no npm
+# install and no internet. Built with scriptc (TypeScript → native code).
+#
+#   1. docs:  reads the live docs site (its sitemap) into exe/docs.generated.ts
+#   2. build: compiles exe/yuktai.ts on Windows, macOS and Linux, then runs it:
+#             --version, a question, a refusal, and an MCP handshake
+#   3. On a GitHub release, the files and SHA256SUMS.txt are added to it.
+#      Run by hand (Actions → Exe → Run workflow), they are kept as a
+#      download on the run's page for 30 days.
+
+name: Exe
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exe-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SCRIPTC_VERSION: 0.4.17
+  DOCS_SITE: https://sandeep-miriyala.github.io/yuktai
+
+jobs:
+  docs:
+    name: Docs into the exe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: HTML parser for the docs index (not a dependency of the library)
+        run: |
+          mkdir -p "$RUNNER_TEMP/dl" && (cd "$RUNNER_TEMP/dl" && npm init -y >/dev/null && npm install --no-audit --no-fund linkedom@0.18.12)
+          ln -s "$RUNNER_TEMP/dl/node_modules" node_modules
+      - name: Read the live docs site
+        run: node exe/docs-index.mjs "$DOCS_SITE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs
+          path: exe/docs.generated.ts
+          retention-days: 1
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: docs
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64, file: yuktai-windows-x64.exe }
+          - { os: macos-latest, name: macos-arm64, file: yuktai-macos-arm64 }
+          - { os: ubuntu-latest, name: linux-x64, file: yuktai-linux-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: docs
+          path: exe
+      - name: Install scriptc
+        run: npm install -g --no-audit --no-fund "scriptc@$SCRIPTC_VERSION"
+
+      - name: Everything compiles to native code (no blockers)
+        run: scriptc coverage exe/yuktai.ts --fail-on blockers
+
+      - name: Build
+        run: |
+          mkdir -p dist
+          scriptc build exe/yuktai.ts -o "dist/${{ matrix.file }}" --strip
+          ls -la dist
+
+      - name: Run it (version, an answer, a refusal, MCP)
+        run: |
+          Y="./dist/${{ matrix.file }}"
+          "$Y" --version
+          "$Y" ask "How do I add YuktAI to a Next.js app?" | tee answer.txt
+          grep -q "sandeep-miriyala.github.io/yuktai/" answer.txt
+          if "$Y" ask "What is the capital of France?"; then echo "should have said it is not in the docs"; exit 1; fi
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"yuktai_ask","arguments":{"question":"Which Telugu fonts does MiRa have?"}}}' \
+            | "$Y" mcp | tee mcp.txt
+          grep -q '"name":"yuktai"' mcp.txt
+          grep -q '"yuktai_fence"' mcp.txt
+          grep -q '"id":3,"result"' mcp.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: dist/${{ matrix.file }}
+          retention-days: 30
+
+  release:
+    name: Add to the release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: yuktai-*
+          merge-multiple: true
+      - name: Checksums and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum yuktai-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "${{ github.event.release.tag_name }}" yuktai-* SHA256SUMS.txt --clobber --repo "${{ github.repository }}"

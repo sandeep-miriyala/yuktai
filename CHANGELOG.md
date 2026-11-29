@@ -2,6 +2,12 @@
 
 All notable changes to `@yuktishaalaa/yuktai`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## yuktai.exe: YuktAI in one file (2026-11-29)
+
+- **One file, no Node.js, no npm install, no internet** (`exe/`): `yuktai ask`, `yuktai search`, `yuktai fence`, and `yuktai mcp` for AI agents (tools `yuktai_ask`, `yuktai_search`, `yuktai_fence`). The docs are inside the file; answers use the same code as Ask YuktAI on the site, from the docs only, with links. About 1.4 MB, answers in milliseconds. Built with scriptc (TypeScript to native code, experimental).
+- `.github/workflows/exe.yml` builds it for Windows, macOS and Linux on every GitHub release, runs each file (a question, a refusal, an MCP handshake) and adds them with `SHA256SUMS.txt` to the release.
+- `src/core/ai/untrusted.ts`: the nonce is written in base 36 by a small helper instead of `toString(36)`, so the native build can compile it. Same output.
+
 ## Site: Ask YuktAI (2026-11-29)
 
 - **Chat | Classic in the header.** Chat (the default) opens the home page on one empty question box: "What do you want to build?", with a microphone to speak the question, example questions and the menu as before. Classic shows the usual home. The choice is kept in the browser; `?style=chat` or `?style=classic` in the address picks one for a shared link. The docs sections stay below in both, for search engines.

@@ -8,11 +8,24 @@
 // The same approach as @yuktishaalaa/ask-page (src/answer/prompt.ts).
 // ─────────────────────────────────────────────────────────────────────────────
 
+// n in base 36 ("0-9a-z"), the same as n.toString(36), written out so the
+// native build of yuktai (scriptc) can compile it
+function base36(n: number): string {
+  const digits = "0123456789abcdefghijklmnopqrstuvwxyz";
+  let v = Math.floor(Math.abs(n));
+  let out = "";
+  do {
+    out = digits[v % 36] + out;
+    v = Math.floor(v / 36);
+  } while (v > 0);
+  return out;
+}
+
 function nonce(): string {
   const a = new Uint32Array(2);
   if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(a);
   else (a[0] = Math.random() * 2 ** 32), (a[1] = Date.now());
-  return a[0].toString(36) + a[1].toString(36);
+  return base36(a[0]) + base36(a[1]);
 }
 
 export interface FencedText {

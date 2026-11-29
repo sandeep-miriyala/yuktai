@@ -22,3 +22,5 @@ packages/yuktai-cli/test-local/
 # Office files and Word temp files
 *.docx
 ~$*
+# made by exe/docs-index.mjs (the workflow builds it from the live docs)
+exe/docs.generated.ts
