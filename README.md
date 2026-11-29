@@ -240,7 +240,23 @@ Ten free packages, one family: eight on npm, one on PyPI, one on crates.io.
 | [`@yuktishaalaa/shubhalekha`](https://www.npmjs.com/package/@yuktishaalaa/shubhalekha) | శుభలేఖ: invitation pages for 15 Indian celebrations in 22 Indian languages ([guide](https://sandeep-miriyala.github.io/yuktai/shubhalekha/)) |
 | [`@yuktishaalaa/mira`](https://www.npmjs.com/package/@yuktishaalaa/mira) | `<script src="https://cdn.jsdelivr.net/npm/@yuktishaalaa/mira" defer></script>` | MiRa (మిరా): `<mira h1 font="ntr">మిరా</mira h1>`, any HTML element in 22 free Telugu fonts ([guide](https://sandeep-miriyala.github.io/yuktai/mira/)) |
 
-**No Node.js?** `yuktai.exe` (and `yuktai` for Mac and Linux) is one file from the [Releases](https://github.com/sandeep-miriyala/yuktai/releases) page: it answers from the docs with no internet, and gives AI agents three tools over MCP ([how](exe/README.md)).
+## Download: yuktai.exe (no Node.js)
+
+**One file. No Node.js, no npm install, no internet.** It answers YuktAI questions from the docs, with links, and gives AI agents (Claude, VS Code, Cursor) three tools over MCP. [How to use it](exe/README.md).
+
+| Your computer | Download |
+|---|---|
+| Windows | [yuktai-windows-x64.exe](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-windows-x64.exe) |
+| Mac (Apple silicon) | [yuktai-macos-arm64](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-macos-arm64) |
+| Linux | [yuktai-linux-x64](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/yuktai-linux-x64) |
+
+Check a download with [SHA256SUMS.txt](https://github.com/sandeep-miriyala/yuktai/releases/download/exe-v1.0.0/SHA256SUMS.txt). All versions: [Releases](https://github.com/sandeep-miriyala/yuktai/releases).
+
+```
+yuktai-windows-x64.exe ask "How do I add YuktAI to a Next.js app?"
+```
+
+Windows says "Windows protected your PC" the first time, because the file is not signed: choose **More info → Run anyway**.
 
 ## Compatibility
 
