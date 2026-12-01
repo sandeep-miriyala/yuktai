@@ -39,9 +39,9 @@ jobs:
       NEXT_PUBLIC_SHUBHALEKHA_API: ${{ vars.NEXT_PUBLIC_SHUBHALEKHA_API }}
       CHROME: /usr/bin/google-chrome
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -54,7 +54,7 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
 
       - name: Next.js build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: site/.next/cache
           key: next-${{ runner.os }}-${{ hashFiles('site/package-lock.json') }}-${{ hashFiles('site/src/**') }}
@@ -110,7 +110,7 @@ jobs:
 
       - name: Upload the site
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site/out
 
@@ -128,4 +128,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
