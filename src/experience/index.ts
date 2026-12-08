@@ -3,6 +3,7 @@
 export * from "./motion";
 export * from "./splash";
 export * from "./uiLanguage";
+export * from "./indian";
 export { YuktaiSplash } from "./YuktaiSplash";
 export type { YuktaiSplashProps } from "./YuktaiSplash";
 export { Reveal } from "./Reveal";

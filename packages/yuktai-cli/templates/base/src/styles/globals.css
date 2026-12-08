@@ -142,3 +142,18 @@ pre ::selection, pre::selection { background: #2563eb; color: #ffffff; }
 .nav-menu__list a:hover, .nav-menu__list a:focus-visible, .nav-menu__list a[aria-current="page"] { background: var(--chip); }
 @media (max-width: 1480px) and (min-width: 961px) { .nav-menu__button { padding: 10px 9px; } }
 @media (max-width: 1480px) and (min-width: 961px) { .topbar:not([data-lang="en"]) .nav-menu__button { padding: 10px 7px; font-size: .9rem; } }
+
+/* Web Interface Guidelines (vercel-labs/web-interface-guidelines), for the whole app */
+/* no double-tap zoom delay on phones; a soft highlight instead of the default blue flash */
+a, button, [role="button"], input, select, textarea, label, summary { touch-action: manipulation; }
+a, button, [role="button"], summary { -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+/* jumping to #section does not hide the heading under the sticky header */
+:where(h1, h2, h3, h4, section)[id] { scroll-margin-top: 5rem; }
+/* no single word alone on the last line of a paragraph */
+p { text-wrap: pretty; }
+/* native selects follow light and dark mode (Windows) */
+select { background-color: var(--panel, Canvas); color: var(--text, CanvasText); }
+/* scrolling inside a panel or dialog does not scroll the page behind it */
+dialog, [role="dialog"] { overscroll-behavior: contain; }
+/* numbers that change keep the same width */
+time, output, [data-number] { font-variant-numeric: tabular-nums; }

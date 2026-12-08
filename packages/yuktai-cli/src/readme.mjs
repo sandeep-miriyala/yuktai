@@ -19,8 +19,9 @@ export function readme(o) {
     "```bash",
     "npm install       # once",
     "npm run dev       # http://localhost:3000",
-    "npm run build     # static site in out/",
+    `npm run build     # ${(o.output ?? "static") === "server" ? "server build (npm start runs it)" : "static site in out/"}`,
     "npm test          # checks the built site",
+    "npm run test:e2e  # every page in a real browser (Playwright)",
     "npm run lint",
     "```",
     "",
@@ -127,9 +128,36 @@ export function readme(o) {
       "",
       "`backend/db/` has `schema.sql` (orders, and RAG passages with pgvector), `seed.sql`, a Docker file for PostgreSQL with pgvector and the basic commands in its README. Set `DATABASE_URL` in `backend/.env`; check it at http://localhost:8000/api/db/health.",
       "",
-      "## Browser tests (Playwright)",
+      "## Browser tests without Python (API stand-in)",
       "",
-      "`npm run test:e2e` runs `tests/e2e/` on a desktop and a phone screen. Install the browser once: `npx playwright install chromium`.",
+      "`npm run test:e2e` starts `tests/emulate/api.mjs` (made with vercel-labs/emulate) on port 8100 and points the site at it, so the Backend page and every other page are tested with data on any computer and in CI, without Python. It returns the same sample orders as `backend/app/orders.py`, row by row. Agents and RAG need the real API and answer 503 there. `TEST_REAL_API=1 npm run test:e2e` tests against the real API instead. Add your own endpoints to the stand-in when you add them to `main.py`.",
+      "",
+    );
+  }
+
+  add(
+    "## Browser tests (Playwright)",
+    "",
+    "`npm run test:e2e` opens **every page** on a desktop and a phone screen: `tests/e2e/pages.spec.ts` finds the pages in `src/app` by itself, so a new page is tested without writing anything. Each page must open, show one `h1`, give every image an `alt`, fit a phone screen and have no JavaScript errors. Install the browser once: `npx playwright install chromium`. Test a live site: `TEST_BASE_URL=https://your-site npm run test:e2e`.",
+    "",
+  );
+
+  if (has("mcp")) {
+    add(
+      "## MCP server (AI apps)",
+      "",
+      "`src/app/api/mcp/route.ts` is an MCP server, made with Vercel's `mcp-handler`: Claude, ChatGPT, Cursor and VS Code can call this app's tools. It starts with two read-only tools, `about_app` and `find_page`. This needs `output: \"server\"` in `yuktai.config.ts` (set for you), so the app runs as a Next.js server instead of static files.",
+      "",
+      "| Step | How |",
+      "|---|---|",
+      "| Test locally | `npm run dev`, then `npx @modelcontextprotocol/inspector` → Streamable HTTP → `http://localhost:3000/api/mcp` → List Tools |",
+      "| Online | Deploy on Vercel; the address is `https://<your-app>.vercel.app/api/mcp` |",
+      "| Claude | Customize → Connectors → Add custom connector → the address |",
+      "| ChatGPT | Settings → Apps → Advanced → Developer mode → Create app → the address, no authentication |",
+      "| Cursor / VS Code | Add an MCP server (type http) with the address |",
+      "| Be found | Fill in `server.json` (your GitHub name and site address), then `mcp-publisher login github` and `mcp-publisher publish` (official MCP Registry) |",
+      "",
+      "Add a tool with `server.registerTool(name, { title, description, inputSchema, annotations }, handler)`. **Write the description for the AI model**: it reads it to decide when to call the tool. There is no login, so return nothing secret and add OAuth before any tool that changes data. `tests/e2e/mcp.spec.ts` checks the tools.",
       "",
     );
   }

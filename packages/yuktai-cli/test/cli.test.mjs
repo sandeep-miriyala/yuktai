@@ -53,7 +53,12 @@ test("scaffold: files, renamed dot-files, filled settings", () => {
     writePackageJson(dir, opts());
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
     assert.equal(pkg.scripts.build, "yuktai build");
-    assert.equal(pkg.dependencies["@yuktishaalaa/yuktai"], "5.5.3");
+    assert.equal(pkg.dependencies["@yuktishaalaa/yuktai"], "6.0.4");
+    assert.equal(pkg.scripts["test:e2e"], "playwright test");
+    assert.ok(pkg.devDependencies["@playwright/test"], "every app gets browser tests");
+    assert.ok(!pkg.dependencies["mcp-handler"], "no MCP unless asked");
+    assert.ok(existsSync(join(dir, "tests/e2e/pages.spec.ts")) && existsSync(join(dir, "playwright.config.ts")));
+    assert.match(readFileSync(join(dir, "yuktai.config.ts"), "utf8"), /output: "static"/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -193,6 +198,71 @@ test("setupRust: does nothing for an app without rust/", async () => {
   const dir = mkdtempSync(join(tmpdir(), "yuktai-norust-"));
   try {
     assert.equal(setupRust(dir), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("output and MCP: flags, checks and hosts", async () => {
+  const { resolveOutput } = await import("../src/init.mjs");
+  assert.equal(parseFlags(["--output", "server"]).output, "server");
+  assert.throws(() => parseFlags(["--output", "edge"]), /--output must be one of/);
+  assert.deepEqual(parseFlags(["--features", "grid,mcp"]).features, ["grid", "mcp"]);
+  assert.ok(!FEATURES.includes("mcp"), "--yes does not turn on mcp (it needs a server)");
+  const base = { features: [], host: "vercel" };
+  assert.equal(resolveOutput(base), "static");
+  assert.equal(resolveOutput({ ...base, features: ["mcp"] }), "server");
+  assert.equal(resolveOutput({ ...base, host: "none", output: "server" }), "server");
+  assert.throws(() => resolveOutput({ features: ["mcp"], host: "github-pages" }), /needs a host that runs Next.js as a server/);
+  assert.throws(() => resolveOutput({ features: [], host: "netlify", output: "server" }), /--host vercel or none/);
+  assert.throws(() => resolveOutput({ features: ["mcp"], host: "vercel", output: "static" }), /needs --output server/);
+});
+
+test("MCP app on Vercel: route, registry file, server build settings, dependencies, README", async () => {
+  const { outputMode, ensureNextConfig } = await import("../src/nextConfig.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "yuktai-"));
+  try {
+    const o = opts({ features: ["mcp", "backend"], host: "vercel", output: "server", stack: "next" });
+    scaffold(dir, o);
+    writePackageJson(dir, o);
+    for (const f of ["src/app/api/mcp/route.ts", "server.json", "tests/e2e/mcp.spec.ts", "tests/e2e/pages.spec.ts", "tests/emulate/api.mjs"]) assert.ok(existsSync(join(dir, f)), f);
+    const vercel = JSON.parse(readFileSync(join(dir, "vercel.json"), "utf8"));
+    assert.equal(vercel.framework, "nextjs");
+    assert.equal(vercel.outputDirectory, undefined, "a server build has no out/");
+    const server = JSON.parse(readFileSync(join(dir, "server.json"), "utf8"));
+    assert.equal(server.remotes[0].type, "streamable-http");
+    assert.match(server.name, /\/demo-app$/);
+    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    for (const d of ["mcp-handler", "@modelcontextprotocol/server", "zod"]) assert.ok(pkg.dependencies[d], d);
+    assert.equal(pkg.scripts.start, "yuktai start");
+    assert.equal(pkg.scripts["emulate:api"], "node tests/emulate/api.mjs");
+    assert.ok(pkg.devDependencies.emulate);
+    assert.match(readFileSync(join(dir, "playwright.config.ts"), "utf8"), /NEXT_PUBLIC_API_URL: EMULATOR/);
+    assert.equal(outputMode(dir), "server");
+    const remove = ensureNextConfig(dir);
+    const cfg = readFileSync(join(dir, "next.config.mjs"), "utf8");
+    assert.doesNotMatch(cfg, /output: "export"/);
+    remove();
+    assert.ok(!existsSync(join(dir, "next.config.mjs")));
+    const md = readme({ ...o });
+    assert.match(md, /## MCP server/);
+    assert.match(md, /API stand-in/);
+    for (const f of ["src/app/api/mcp/route.ts", "server.json", "yuktai.config.ts", "vercel.json", "tests/emulate/api.mjs"]) assert.doesNotMatch(readFileSync(join(dir, f), "utf8"), /\{\{\w+\}\}/, f);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("static app keeps the static export", async () => {
+  const { outputMode, NEXT_CONFIG } = await import("../src/nextConfig.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "yuktai-"));
+  try {
+    scaffold(dir, opts({ host: "vercel" }));
+    assert.equal(outputMode(dir), "static");
+    assert.match(NEXT_CONFIG, /output: "export"/);
+    const vercel = JSON.parse(readFileSync(join(dir, "vercel.json"), "utf8"));
+    assert.equal(vercel.framework, null);
+    assert.equal(vercel.outputDirectory, "out");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -10,6 +10,11 @@ import { c, step, info, warn, text, choose, chooseMany, closePrompts } from "./u
 export const STACKS = ["next-rust", "next"];
 export const TEMPLATES = ["docs", "starter"];
 export const FEATURES = ["grid", "page-tools", "icons", "backend"];
+/** Asked for by name only (not part of "everything on"): mcp needs a server, so it can't go to GitHub Pages. */
+export const EXTRA_FEATURES = ["mcp"];
+export const OUTPUTS = ["static", "server"];
+/** Hosts that can run Next.js as a server (API routes, the MCP endpoint). */
+export const SERVER_HOSTS = ["vercel", "none"];
 export const HOSTS = ["none", "netlify", "github-pages", "vercel"];
 export const ACCENTS = ["blue", "violet", "teal", "orange"];
 
@@ -30,15 +35,30 @@ export function parseFlags(args) {
     else if (a === "--features") { const v = val(); o.features = v === "none" ? [] : v.split(",").map((s) => s.trim()).filter(Boolean); }
     else if (a === "--host") o.host = val();
     else if (a === "--accent") o.accent = val();
+    else if (a === "--output") o.output = val();
     else if (a === "--title") o.title = val();
     else if (a.startsWith("-")) throw new Error(`Unknown option ${a}`);
     else if (!o.name) o.name = a;
     else throw new Error(`Unexpected "${a}"`);
   }
   const bad = (what, v, list) => { if (v !== undefined && !list.includes(v)) throw new Error(`--${what} must be one of: ${list.join(", ")}`); };
-  bad("stack", o.stack, STACKS); bad("template", o.template, TEMPLATES); bad("host", o.host, HOSTS); bad("accent", o.accent, ACCENTS);
-  for (const f of o.features ?? []) if (!FEATURES.includes(f)) throw new Error(`--features: "${f}" is not one of ${FEATURES.join(", ")}`);
+  bad("stack", o.stack, STACKS); bad("template", o.template, TEMPLATES); bad("host", o.host, HOSTS); bad("accent", o.accent, ACCENTS); bad("output", o.output, OUTPUTS);
+  const all = [...FEATURES, ...EXTRA_FEATURES];
+  for (const f of o.features ?? []) if (!all.includes(f)) throw new Error(`--features: "${f}" is not one of ${all.join(", ")}`);
   return o;
+}
+
+/**
+ * static: plain files in out/ (any host). server: next build + next start (API routes, /api/mcp).
+ * The MCP feature needs a server; GitHub Pages and Netlify (as set up here) serve files only.
+ */
+export function resolveOutput(o) {
+  const wantsServer = o.output === "server" || o.features.includes("mcp");
+  if (o.output === "static" && o.features.includes("mcp")) throw new Error("--features mcp needs --output server (an MCP endpoint is an API route).");
+  if (wantsServer && !SERVER_HOSTS.includes(o.host)) {
+    throw new Error(`${o.features.includes("mcp") ? "The MCP server" : "--output server"} needs a host that runs Next.js as a server: --host ${SERVER_HOSTS.join(" or ")} (GitHub Pages and Netlify here serve static files only).`);
+  }
+  return wantsServer ? "server" : "static";
 }
 
 const validName = (n) => /^[a-z0-9][a-z0-9._-]*$/.test(n) && n.length <= 214;
@@ -86,6 +106,15 @@ export async function init(args, cliVersion) {
       accent: o.accent ?? (interactive ? await choose("Theme colour", ACCENTS.map((a) => ({ value: a, label: a[0].toUpperCase() + a.slice(1) }))) : "blue"),
       cliVersion,
     };
+    // MCP server: asked only where it can run (Vercel, or your own server)
+    if (interactive && !o.features && SERVER_HOSTS.includes(opts.host)) {
+      const mcp = await choose("MCP server for AI apps (Claude, ChatGPT, Cursor)", [
+        { value: "no", label: "No", hint: "static site in out/" },
+        { value: "yes", label: "Yes", hint: "adds /api/mcp with mcp-handler; the app runs as a Next.js server" },
+      ]);
+      if (mcp === "yes") opts.features = [...opts.features, "mcp"];
+    }
+    opts.output = resolveOutput({ ...opts, output: o.output });
     closePrompts();
     console.log();
 
@@ -101,7 +130,7 @@ export async function init(args, cliVersion) {
     const files = scaffold(dir, opts);
     writePackageJson(dir, opts);
     writeReadme(dir, opts);
-    step(`Created ${c.bold(name)} (${files} files): ${opts.stack}, ${opts.template}${opts.features.length ? ", " + opts.features.join(", ") : ""}, ${opts.host}`);
+    step(`Created ${c.bold(name)} (${files} files): ${opts.stack}, ${opts.template}${opts.features.length ? ", " + opts.features.join(", ") : ""}, ${opts.host}, ${opts.output}`);
 
     if (o.install) {
       info("Installing packages (a minute or two)…");
@@ -121,7 +150,7 @@ export async function init(args, cliVersion) {
   ${c.bold("Next")}  (go into the new folder first)
     ${c.cyan("cd " + name)}
     ${o.install ? "" : "npm install\n    "}npm run dev        → http://localhost:3000
-${opts.features.includes("grid") ? "                       → /grid/  25 lakh rows\n" : ""}${opts.features.includes("backend") ? "                       → Python API http://localhost:8000/docs\n" : ""}${opts.features.includes("page-tools") ? "                       → /qa/    QA report\n" : ""}${opts.features.includes("icons") ? "                       → /icons/ every icon\n" : ""}
+${opts.features.includes("grid") ? "                       → /grid/  25 lakh rows\n" : ""}${opts.features.includes("backend") ? "                       → Python API http://localhost:8000/docs\n" : ""}${opts.features.includes("page-tools") ? "                       → /qa/    QA report\n" : ""}${opts.features.includes("icons") ? "                       → /icons/ every icon\n" : ""}${opts.features.includes("mcp") ? "                       → /api/mcp MCP server (test: npx @modelcontextprotocol/inspector)\n" : ""}
 ${opts.host === "github-pages" ? `  ${c.bold("Online")}  push to GitHub → Settings → Pages → Source: ${c.cyan("GitHub Actions")} (not the suggested Next.js workflow)\n` : ""}${opts.host === "vercel" ? `  ${c.bold("Online")}  push to GitHub → ${c.cyan("vercel.com/new")} → Import the repository → Deploy (vercel.json has the settings)\n` : ""}
   Settings: ${c.cyan("yuktai.config.ts")}   ·   Guide: README.md   ·   Docs: https://sandeep-miriyala.github.io/yuktai/
 `);

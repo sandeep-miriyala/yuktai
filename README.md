@@ -149,6 +149,22 @@ Add `webmcp` and browser AI agents (Gemini in Chrome and others that speak [WebM
 - `onWebMCPStatusChange` reports the real state: `unsupported`, `registering`, `ready`, `partial` or `error`.
 - Agents only get what the grid already shows. Nothing the visitor types is read or sent.
 
+
+### Indian numbers and Indian time
+
+```tsx
+import { toIndianDigits, istTime, istDateKey, useMounted } from "@yuktishaalaa/yuktai/experience"
+
+toIndianDigits("12:05", "te")   // "౧౨:౦౫"  (te, hi, ta, kn, ml, bn)
+istTime()                        // "3:35 PM" in India, even on a UTC server
+istDateKey()                     // "2026-12-08"
+const mounted = useMounted()     // render the clock only when true: no hydration errors
+```
+
+### MCP server for AI apps (CLI 1.5.0)
+
+`npx yuktai init my-app --features mcp --host vercel` adds `/api/mcp` (Vercel's `mcp-handler`): Claude, ChatGPT, Cursor and VS Code can call your app's tools. Every new app also gets browser tests for every page, and apps with the Python API get a stand-in API (vercel-labs/emulate) so those tests run without Python.
+
 ## Cheat sheet
 
 ### Create an app

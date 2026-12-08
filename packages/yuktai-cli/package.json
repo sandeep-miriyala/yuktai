@@ -1,6 +1,6 @@
 {
   "name": "yuktai",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "YuktAI command line: yuktai init, dev and build for YuktAI apps (Next.js + Rust + Python agents, Indian languages, PWA). For the Toolkit library, install @yuktishaalaa/yuktai.",
   "type": "module",
   "bin": {

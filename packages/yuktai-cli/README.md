@@ -44,7 +44,8 @@ Nothing visitors type is sent anywhere.
 | `yuktai api-test` | The Python API's tests (pytest) |
 | `yuktai agent-test` | Testing Agent: runs every check, explains what failed |
 | `yuktai assistant` | YuktAI Assistant: add pages and API endpoints, ask how-to |
-| `yuktai build` | Rust → WebAssembly, then `next build` → static files in `out/` |
+| `yuktai build` | Rust → WebAssembly, then `next build` → static files in `out/` (or a server build with `output: "server"`) |
+| `yuktai start` | Runs a server build (`output: "server"`) |
 
 Inside an app these run as `npm run dev`, `npm run build`, `npm run dev:api` and `npm run test:api`.
 
@@ -56,8 +57,9 @@ The Python API needs Python 3.10 or newer. The first `npm run dev` makes `backen
 |---|---|---|
 | `--stack` | `next-rust`, `next` | `next-rust` |
 | `--template` | `docs`, `starter` | `docs` |
-| `--features` | `grid`, `page-tools`, `icons`, `backend` (comma-separated), or `none` | all |
+| `--features` | `grid`, `page-tools`, `icons`, `backend`, `mcp` (comma-separated), or `none` | all but `mcp` |
 | `--host` | `github-pages`, `vercel`, `netlify`, `none` | `github-pages` |
+| `--output` | `static` (files in `out/`), `server` (API routes; Vercel or your own server) | `static`, or `server` with `mcp` |
 | `--accent` | `blue`, `violet`, `teal`, `orange` | `blue` |
 | `--title` | any text | from the folder name |
 | `--no-install`, `--no-git`, `--yes` | | |
@@ -101,3 +103,17 @@ Without it, `yuktai dev` and `yuktai build` say so and the app uses TypeScript.
 **No laptop?** Open [GitHub Codespaces](https://github.com/codespaces) → Blank, run `npm create yuktai@latest my-app -- --yes`, push, then Settings → Pages → Source: GitHub Actions. [Step by step](https://sandeep-miriyala.github.io/yuktai/create/#codespaces)
 
 Docs: https://sandeep-miriyala.github.io/yuktai/
+
+## MCP server (1.5.0)
+
+```bash
+npx yuktai init my-app --features grid,mcp --host vercel
+cd my-app && npm run dev
+npx @modelcontextprotocol/inspector   # Streamable HTTP → http://localhost:3000/api/mcp
+```
+
+`src/app/api/mcp/route.ts` uses Vercel's `mcp-handler`. After deploying, add `https://<your-app>.vercel.app/api/mcp` in Claude (Customize → Connectors → Add custom connector), ChatGPT (Developer mode → Create app), Cursor or VS Code. `server.json` is ready for the official MCP Registry (`mcp-publisher publish`).
+
+## Tests in every app (1.5.0)
+
+`npm run test:e2e` opens every page of the app in Chrome on a desktop and a phone screen (pages are found in `src/app` by themselves). Apps with the Python API test against `tests/emulate/api.mjs`, a stand-in that returns the same data, so no Python is needed in CI.

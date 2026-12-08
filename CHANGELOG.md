@@ -2,6 +2,14 @@
 
 All notable changes to `@yuktishaalaa/yuktai`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased: Indian numbers and Indian time (`/experience`)
+
+- `toIndianDigits("12:05", "te")` → `౧౨:౦౫`: digits in the script of each UI language (Telugu, Hindi, Tamil, Kannada, Malayalam, Bengali); `fromIndianDigits()` reads any of them back as 0-9.
+- `istParts()`, `istDateKey()`, `istTime()`: the date and time in India whatever the computer's time zone. Servers (Vercel) run in UTC, so `new Date().getDate()` there can be yesterday in India until 5:30 am.
+- `useMounted()`: false on the server and in the first render, then true. Show times, random picks and saved settings only after it, so React has no hydration errors (#418, #425).
+- 5 new tests.
+- CLI 1.5.0 (`packages/yuktai-cli`): MCP server feature, server output, browser tests for every page in every app, a Python API stand-in for tests. See its CHANGELOG.
+
 ## yuktai.exe: YuktAI in one file (2026-11-29)
 
 - **Windows: one double-click installs it.** It offers to install for the user (no administrator rights): `%LOCALAPPDATA%\Programs\YuktAI`, PATH, Start menu, Settings → Apps; then asks questions in its own window. `yuktai install` and `yuktai uninstall` do the same from a terminal.

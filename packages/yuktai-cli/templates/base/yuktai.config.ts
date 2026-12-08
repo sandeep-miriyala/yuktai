@@ -23,6 +23,7 @@ const config = {
     grid: {{grid}}, // data grid page: 25 lakh sample rows, search, sort
     backend: {{backend}}, // Python API (FastAPI) in backend/: starts with npm run dev
     icons: {{icons}}, // icons guide: every YuktAI icon, copy the code
+    mcp: {{mcp}}, // MCP server at /api/mcp: AI apps (Claude, ChatGPT, Cursor) can call this app's tools
   },
 
   // Data grid: the Grid AI Assistant, voice and browser-agent tools
@@ -47,6 +48,10 @@ const config = {
 
   // The Python API in backend/ (features.backend). Set NEXT_PUBLIC_API_URL when it is online.
   api: { url: process.env.NEXT_PUBLIC_API_URL || "http://localhost:{{apiPort}}" },
+
+  // "static": plain files in out/ (any host). "server": Next.js runs as a server, so API routes
+  // work (the MCP server at /api/mcp needs this). Vercel runs both.
+  output: "{{output}}" as "static" | "server",
 
   // "rust": Rust compiled to WebAssembly (falls back to TypeScript if it is not built)
   engine: "{{engine}}" as "rust" | "ts",

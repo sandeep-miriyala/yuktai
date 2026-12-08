@@ -115,3 +115,16 @@ export async function build(args) {
     removeConfig();
   }
 }
+
+/** yuktai start: runs a server build (output: "server") with the same settings it was built with. */
+export async function start(args) {
+  const removeConfig = ensureNextConfig();
+  const stop = () => removeConfig();
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  try {
+    await next(["start", ...args]);
+  } finally {
+    removeConfig();
+  }
+}

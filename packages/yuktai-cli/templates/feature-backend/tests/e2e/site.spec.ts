@@ -29,9 +29,12 @@ test("data grid: search works", async ({ page }) => {
   await expect(page.locator(".yk-grid tbody tr, .yk-grid__card").first()).toContainText("ORD-0000042");
 });
 
-test("backend page: shows whether the Python API is running", async ({ page }) => {
+test("backend page: connects to the API and shows orders", async ({ page }) => {
   await page.goto("/backend/");
-  await expect(page.locator(".api-status").first()).toContainText(/Connected|not running/, { timeout: 30_000 });
+  // npm run test:e2e uses the API stand-in (tests/emulate/api.mjs), so it is always Connected;
+  // with TEST_REAL_API=1 the real Python API may also be "not running"
+  const want = process.env.TEST_REAL_API ? /Connected|not running/ : /Connected/;
+  await expect(page.locator(".api-status").first()).toContainText(want, { timeout: 30_000 });
 });
 
 test("page fits a phone screen", async ({ page }) => {

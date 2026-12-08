@@ -44,6 +44,11 @@ export function values(o) {
     pageTools: String(o.features.includes("page-tools")),
     icons: String(o.features.includes("icons")),
     backend: String(o.features.includes("backend")),
+    mcp: String(o.features.includes("mcp")),
+    output: o.output ?? "static",
+    // Vercel: static files from out/, or Next.js as a server (API routes, /api/mcp)
+    vercelFramework: (o.output ?? "static") === "server" ? '"nextjs"' : "null",
+    vercelOutputDir: (o.output ?? "static") === "server" ? "" : '"outputDirectory": "out",\n  ',
     apiPort: "8000",
     hasLifecycleGuide: String(o.template === "docs"),
     // pages the built-site test expects to find
