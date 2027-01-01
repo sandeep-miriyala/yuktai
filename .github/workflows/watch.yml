@@ -44,18 +44,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: scripts/watch.mjs
           sparse-checkout-cone-mode: false
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
       # remembers the last run, so the message can say what changed
       - name: Last run
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .watch-state.json
           key: watch-state-${{ github.run_id }}
@@ -76,7 +76,7 @@ jobs:
 
       - name: Save this run
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .watch-state.json
           key: watch-state-${{ github.run_id }}

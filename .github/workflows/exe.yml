@@ -34,8 +34,8 @@ jobs:
     name: Docs into the exe
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: HTML parser for the docs index (not a dependency of the library)
@@ -44,7 +44,7 @@ jobs:
           ln -s "$RUNNER_TEMP/dl/node_modules" node_modules
       - name: Read the live docs site
         run: node exe/docs-index.mjs "$DOCS_SITE"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: docs
           path: exe/docs.generated.ts
@@ -67,11 +67,11 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: docs
           path: exe
@@ -175,7 +175,7 @@ jobs:
           grep -q '"yuktai_fence"' mcp.txt
           grep -q '"id":3,"result"' mcp.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.file }}
           path: dist/${{ matrix.file }}
@@ -189,7 +189,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: yuktai-*
